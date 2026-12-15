@@ -1,0 +1,56 @@
+/* What the live page and the standalone page put around a board that fills the window. Their controls sit in the
+   board's toolbar, where they take its colours: the --tb-… properties reach whatever is slotted into it. */
+
+html {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+tomography-board {
+  height: 100%;
+}
+
+/* Until the board is defined its toolbar has no styles to give. */
+tomography-board:not(:defined) {
+  visibility: hidden;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  margin-right: 6px;
+}
+
+#status {
+  color: var(--tb-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+#status.error {
+  color: var(--tb-critical-text);
+}
+
+@media (max-width: 800px) {
+  #status {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

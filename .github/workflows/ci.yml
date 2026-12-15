@@ -1,0 +1,41 @@
+# Builds and tests every part on each push to main and each pull request, and before a release.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The board comes first: the command holds it, so it has to be built before the command is.
+      - run: npm run build -w board
+      - run: npm test -w board
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release --locked
+      - run: npm run build -w vscode
+      - run: npm test -w vscode
+      # The demo has errors planted in it, so the check has to find them: exit 1, not 0 and not 2.
+      - name: The command checks the demo
+        shell: bash
+        run: |
+          cd examples/shop
+          code=0; ../../target/release/tomography check || code=$?
+          test "$code" = 1

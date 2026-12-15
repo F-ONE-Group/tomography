@@ -1,0 +1,215 @@
+# Builds what a release is made of, for each platform: the command, its npm package and the editor
+# extension that holds it. Everything is uploaded as an artifact of the run.
+#
+# A run started by hand only builds. A version tag also publishes, to each place whose repository
+# variable is "true". Before that, each place needs something, once:
+#
+#   PUBLISH_NPM          npm trusts this workflow, so no token is stored. It can only trust it for a package
+#                        that exists, so the first version of each is published by hand, by an owner of the
+#                        npm organisation f-one: download the artifacts npm-* of a tag's run, then for each
+#                        .tgz, the platforms' first, `npm publish ./<file> --access public`. Then for each package
+#                          npm trust github <package> --repo F-ONE-Group/tomography --file release.yml --allow-publish
+#                        npm drops a trust that has not published within two days, so do this before a release.
+#   PUBLISH_MARKETPLACE  the publisher f-one on the VS Code Marketplace, with a Microsoft Entra identity as a
+#                        member that trusts this repository, named by the variables AZURE_CLIENT_ID and AZURE_TENANT_ID
+#   PUBLISH_OPENVSX      the namespace f-one on Open VSX, and the secret OVSX_PAT
+#
+# A tag also makes a GitHub release once PUBLISH_NPM is set. Its notes are written from the commits since the last tag.
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Setting the version the tag names has to change nothing.
+      - name: Every part has the tag's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          node scripts/set-version.mjs "${GITHUB_REF_NAME#v}"
+          git diff --exit-code
+
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Linux is built against musl, so the command needs nothing of the system and runs on any distribution.
+        include:
+          - {os: windows-latest, target: x86_64-pc-windows-msvc, platform: win32-x64, exe: tomography.exe}
+          - {os: ubuntu-latest, target: x86_64-unknown-linux-musl, platform: linux-x64, exe: tomography}
+          - {os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, platform: linux-arm64, exe: tomography}
+          - {os: macos-latest, target: x86_64-apple-darwin, platform: darwin-x64, exe: tomography}
+          - {os: macos-latest, target: aarch64-apple-darwin, platform: darwin-arm64, exe: tomography}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build -w board
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: The C compiler for musl
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y musl-tools
+          echo "TARGET_CC=musl-gcc" >> "$GITHUB_ENV"
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: The command
+        uses: actions/upload-artifact@v7
+        with:
+          name: tomography-${{ matrix.platform }}
+          path: target/${{ matrix.target }}/release/${{ matrix.exe }}
+          if-no-files-found: error
+      - name: The npm package for this platform
+        shell: bash
+        run: |
+          node npm/scripts/platform-package.mjs "target/${{ matrix.target }}/release/${{ matrix.exe }}" ${{ matrix.platform }}
+          cd npm/dist && npm pack ./tomography-${{ matrix.platform }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-platform-${{ matrix.platform }}
+          path: npm/dist/*.tgz
+          if-no-files-found: error
+      - name: The editor extension for this platform
+        shell: bash
+        env:
+          TOMOGRAPHY_BINARY: ${{ github.workspace }}/target/${{ matrix.target }}/release/${{ matrix.exe }}
+          TOMOGRAPHY_BINARY_NAME: ${{ matrix.exe }}
+        run: |
+          npm run build -w vscode
+          cd vscode && node scripts/bundle.mjs
+          npx vsce package --target ${{ matrix.platform }} --no-dependencies
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix-${{ matrix.platform }}
+          path: vscode/*.vsix
+          if-no-files-found: error
+
+  packages:
+    # What is the same on every platform: the npm package that picks the command for the platform, and the board.
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build -w board
+      - run: |
+          mkdir -p packed
+          npm pack ./npm/tomography --pack-destination packed
+          npm pack ./board --pack-destination packed
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-main
+          path: packed/*.tgz
+          if-no-files-found: error
+
+  # The jobs below publish what the ones above built. Each is its own job, so one that fails can be run
+  # again without publishing the others twice.
+
+  publish-npm:
+    needs: [test, build, packages]
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_NPM == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # npm trusts this workflow, so no token is stored
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: npm-*
+          path: built
+      # The package for each platform goes first: `tomography` names them, so they have to be there.
+      # One that is there already is passed over, so a run that stopped halfway can be run again.
+      - run: |
+          for package in ./built/npm-platform-*/*.tgz ./built/npm-main/*.tgz; do
+            id=$(tar -xOf "$package" package/package.json | jq -r '.name + "@" + .version')
+            if [ -n "$(npm view "$id" version 2>/dev/null)" ]; then echo "$id is published already"; continue; fi
+            npm publish "$package" --access public
+          done
+
+  publish-marketplace:
+    needs: [test, build]
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_MARKETPLACE == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # the Entra identity trusts this repository, so no token is stored
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: vsix-*
+          path: vsix
+          merge-multiple: true
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - run: npx --yes @vscode/vsce publish --azure-credential --skip-duplicate --packagePath vsix/*.vsix
+
+  # Open VSX is where Cursor, Windsurf and VSCodium get their extensions.
+  publish-openvsx:
+    needs: [test, build]
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_OPENVSX == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: vsix-*
+          path: vsix
+          merge-multiple: true
+      - env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx --yes ovsx publish --skip-duplicate --packagePath vsix/*.vsix
+
+  github-release:
+    needs: publish-npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: built
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir release
+          for folder in built/tomography-*; do
+            platform=${folder#built/tomography-}
+            if [ -f "$folder/tomography.exe" ]; then cp "$folder/tomography.exe" "release/tomography-$platform.exe"
+            else cp "$folder/tomography" "release/tomography-$platform"; fi
+          done
+          cp built/vsix-*/*.vsix release/
+          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,11 @@
+
+zones:
+  north: {at: [0, 0], size: [8, 4]}
+  south: {at: [9, 0], size: [30, 4]}
+modules:
+  - {id: a, zone: north, folder: a, at: [0, 0]}
+  - {id: b, zone: south, folder: b, at: [10, 0]}
+  - {id: c, zone: south, lang: typescript, folder: c, at: [20, 0]}
+  - {id: d, zone: south, lang: css, folder: d, at: [30, 0]}
+rules:
+  imports: {a: [b]}

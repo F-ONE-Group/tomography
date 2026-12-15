@@ -1,0 +1,11 @@
+
+modules:
+  - {id: clients, lang: typescript, folder: clients, at: [0, 0]}
+  - {id: routes, folder: routes, at: [10, 0]}
+  - {id: tokens, lang: css, folder: tokens, at: [20, 0]}
+links:
+  - from: clients
+    to: routes
+    match:
+      from: {export: "get{key}Url"}
+  - {from: clients, to: tokens}

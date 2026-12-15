@@ -1,0 +1,1 @@
+modules: [{id: a, folder: app/api, at: [0, 0]}, {id: b, folder: app/api2, at: [10, 0]}]

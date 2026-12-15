@@ -1,0 +1,2 @@
+modules: [{id: a, folder: x, at: [0, 0]}, {id: b, folder: y, at: [10, 0]}]
+rules: {single_use: {a: {used_by: b, min: 0}}}

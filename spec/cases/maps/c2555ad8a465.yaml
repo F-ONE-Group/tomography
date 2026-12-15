@@ -1,0 +1,8 @@
+
+modules:
+  - {id: routes, lang: typescript, folder: routes, at: [0, 0]}
+  - {id: parts, lang: typescript, folder: parts, at: [10, 0]}
+rules:
+  imports: {routes: [parts]}
+  single_use:
+    parts: {used_by: routes, min: 2}

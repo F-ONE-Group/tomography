@@ -1,0 +1,47 @@
+{
+  "name": "@f-one/tomography",
+  "version": "0.2.0",
+  "description": "Check a codebase against a map of the architecture it should have",
+  "license": "MIT",
+  "author": "F-One Future of Work GmbH (https://f-one.group)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/F-ONE-Group/tomography.git"
+  },
+  "homepage": "https://github.com/F-ONE-Group/tomography#readme",
+  "bugs": "https://github.com/F-ONE-Group/tomography/issues",
+  "keywords": [
+    "architecture",
+    "static-analysis",
+    "linter",
+    "dependencies",
+    "imports",
+    "python",
+    "typescript",
+    "ai-agents"
+  ],
+  "bin": {
+    "tomography": "bin/tomography.js"
+  },
+  "files": [
+    "bin/tomography.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "@f-one/tomography-win32-x64": "0.2.0",
+    "@f-one/tomography-linux-x64": "0.2.0",
+    "@f-one/tomography-linux-arm64": "0.2.0",
+    "@f-one/tomography-darwin-x64": "0.2.0",
+    "@f-one/tomography-darwin-arm64": "0.2.0"
+  },
+  "scripts": {
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

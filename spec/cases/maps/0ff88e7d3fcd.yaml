@@ -1,0 +1,2 @@
+modules: [{id: a, folder: x}]
+rules: {forbid_files: [{glob: 'y'}]}

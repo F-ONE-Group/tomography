@@ -1,0 +1,593 @@
+# A test fixture, not a map anyone keeps: the map of a layered app with a UI framework, a spec and a
+# simulator beside it, as one real project had it once. Tomography's tests of such an app run
+# against this copy, and the checks they make of it are recorded in the cases beside it. It is
+# kept in step with no project.
+#
+# layered_app: the intended architecture. Scan the repo root.
+#
+# One district is one folder, with everything in it: a component's CSS belongs with the component.
+#
+# Only what's listed here is permitted, and a link stays off the list until code needs it. The
+# unused links that remain are the path from a page down to the database, which has no code yet.
+#
+# The board keeps to one grid; the wires from Workflows to Repos and to Ports bend around Services,
+# and three of the Rig's bend around the backend's App.
+# Rows are 6 tall on a pitch of 9, and a taller district spans whole rows. Columns are 24 wide on a
+# pitch of 27, with rails 8 wide beside them. Where a wire has to pass a layer, that layer stops
+# short to leave it a lane. tests/test_example.py checks the remaining wires are straight.
+#
+# App is what starts each side and wires it together. The product never imports it, so it may reach
+# across layers: across the top of the frontend, and down the side of the backend past what it wires.
+#
+# Skelett sits beside the frontend, and the app only enters it through its Public API, a rail
+# between the two that each frontend layer reaches in a straight line. The Skelett adapter is the
+# app's setup of it: forms go through the adapter's hook, not straight to Skelett's form parts.
+#
+# The spec and the simulator sit beside the backend. The simulator plays an app's scenarios through
+# simulated time and knows no app: it imports nothing outside itself. The spec is this app's
+# executable specification. It enters the simulator only through its Public API, a rail between the
+# two that each spec district reaches in a straight line, as the app enters Skelett. Only the
+# spec's Adapter touches the app. It faces App, which it hands to the simulator to host, and Ports,
+# through which a run sets the clock, the seed and the stand-ins for outside clients, and reaches
+# each in a straight line. Its wires to Integrations (the clients it replaces), Types (the stored
+# form of recorded input) and Services (the recorder of outside input) bend around App. Whatever describes a
+# run or stands in for the world must not import the backend at all: it could bypass the product,
+# or agree with it by sharing its code. Neither is deployed, and the app imports neither.
+#
+# Districts whose folders don't exist yet start empty: they show where code is meant to go.
+#
+# Pages do no design work: no CSS, layout from Skelett. Code used by one route goes in that route
+# file. When that gets cluttered, the route becomes a folder: route.tsx, and beside it a -container
+# (data and interactions), a -presentation and -helpers, which TanStack skips. A -presentation that
+# gets too big splits into a -components folder beside it. All of that is one building. Code shared
+# by routes is a component, and a component only one route uses gets flagged. Only the data layer
+# talks to the API client.
+#
+# Types: every API shape is generated, into application/types. Every Pydantic class is a *Document,
+# *Schema, *Request or *Response and
+# lives in backend/datatypes, as plain data. Imports can't check all of this: a hand-written copy of
+# an API type looks like any other type.
+#
+# Names: in the backend, a file with one main class has a singular suffix, and a file of several
+# functions a plural one. A Python `_folder` is a module's own workings, so its names are free and
+# only the folder holding it may import it. In the frontend and Skelett, a file's case says what it is.
+name: layered_app
+roots: ["backend"]
+ignore:
+  - "**/tests/**"
+  - "**/migrations/**"
+  - "**/*.test.*"
+  - "**/*.stories.*"
+  # Tool config: it runs in Node for Vite and Orval, and the app never imports it.
+  - "frontend/*.config.ts"
+  # Dev scripts, such as the seed: run by hand, off the app's runtime path, so they may import
+  # any module and nothing imports them.
+  - "backend/scripts/**"
+
+# What the map says more than once is kept here, where nothing reads it, and referred to by its anchor.
+meta:
+  # The names of a UI file say what it is: a component is Pascal case, a hook or plain code is camel case.
+  ui_files: &ui_files ["{Pascal}.tsx", "{camel}.ts", "{Pascal}.module.css", "{camel}.module.css", "{kebab}.css", "index.ts"]
+
+# Each zone is a frame on the board around its districts. Zones can't overlap.
+zones:
+  frontend: {at: [0, 0], size: [77, 75]}
+  skelett: {at: [81, 0], size: [50, 75]}
+  backend: {at: [0, 79], size: [131, 75]}
+  spec: {at: [135, 79], size: [86, 75]}
+  simulator: {at: [225, 79], size: [77, 75]}
+
+# The two links that cross the network.
+notes:
+  - {text: "OpenAPI", at: [15, 77]}
+  - {text: "HTTP", at: [44, 77]}
+
+modules:
+  # Frontend
+  - id: frontend_app
+    label: App
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/application/app
+    components:
+      file: ["main.tsx", "App.tsx", "router.ts", "routeTree.gen.ts"]
+    at: [2, 4]
+    size: [73, 6]
+  - id: routes
+    label: Pages
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/application/routes
+    components:
+      # TanStack makes these names the URLs, and skips a name starting with -: only these three.
+      file: ["[!-]*.tsx", "-container.tsx", "-presentation.tsx", "-helpers.ts"]
+    at: [2, 13]
+    size: [62, 15]
+  - id: skelett_adapter
+    label: Skelett adapter
+    zone: frontend
+    lang: typescript
+    # The app's setup of Skelett: its form hook, its theme, its providers.
+    folder: frontend/src/application/skelett-adapter
+    components:
+      file: *ui_files
+    at: [67, 22]
+    size: [8, 15]
+  - id: api_types
+    label: Types
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/application/types
+    components:
+      file: "*.gen.ts"
+    at: [2, 31]
+    size: [8, 42]
+  - id: composed
+    label: Components
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/application/components
+    components:
+      file: *ui_files
+    at: [17, 31]
+    size: [47, 15]
+  - id: collections
+    label: Data
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/application/data
+    # documentChanges.ts keeps the collections current with the server's document changes.
+    components:
+      file: ["{camel}Collection.ts", "queryClient.ts", "documentChanges.ts"]
+    at: [13, 49]
+    size: [51, 15]
+  - id: api_clients
+    label: API clients
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/application/api
+    # documentChanges.ts is the server-sent event stream, which the generated clients can't read.
+    components:
+      file: ["*.gen.ts", "fetcher.ts", "documentChanges.ts"]
+    at: [13, 67]
+    size: [51, 6]
+
+  # Skelett
+  - id: public_api
+    label: Public API
+    zone: skelett
+    lang: typescript
+    # What an app gets by importing Skelett, including its global styles.
+    folder: frontend/src/skelett/public
+    entry: true
+    components:
+      file: *ui_files
+    at: [83, 4]
+    size: [8, 69]
+  - id: appearance
+    label: UI appearance
+    zone: skelett
+    lang: typescript
+    folder: frontend/src/skelett/ui/appearance
+    components:
+      file: *ui_files
+    at: [94, 4]
+    size: [24, 6]
+  - id: layouts
+    label: UI layouts
+    zone: skelett
+    lang: typescript
+    folder: frontend/src/skelett/ui/layouts
+    components:
+      file: *ui_files
+    at: [94, 58]
+    size: [20, 6]
+  - id: form
+    label: Form
+    zone: skelett
+    lang: typescript
+    # Form state and submission, with no UI of its own.
+    folder: frontend/src/skelett/form
+    components:
+      file: *ui_files
+    at: [94, 13]
+    size: [24, 6]
+  - id: form_ui
+    label: Form UI
+    zone: skelett
+    lang: typescript
+    # Where Form and UI components meet, so neither depends on the other.
+    folder: frontend/src/skelett/form-ui
+    components:
+      file: *ui_files
+    at: [94, 22]
+    size: [24, 6]
+  - id: components
+    label: UI components
+    zone: skelett
+    lang: typescript
+    folder: frontend/src/skelett/ui/components
+    components:
+      file: *ui_files
+    at: [94, 31]
+    size: [24, 15]
+  - id: format
+    label: UI format
+    zone: skelett
+    lang: typescript
+    folder: frontend/src/skelett/ui/format
+    components:
+      file: *ui_files
+    at: [94, 49]
+    size: [20, 6]
+  - id: ui_utils
+    label: UI utils
+    zone: skelett
+    lang: typescript
+    folder: frontend/src/skelett/ui/utils
+    components:
+      file: *ui_files
+    at: [94, 67]
+    size: [24, 6]
+  - id: tokens
+    label: UI tokens
+    zone: skelett
+    lang: css
+    folder: frontend/src/skelett/ui/tokens
+    components:
+      file: ["{kebab}.css", "index.css"]
+    at: [121, 4]
+    size: [8, 69]
+
+  # Backend
+  - id: backend_app
+    label: App
+    zone: backend
+    # The web app and the worker that runs workflows.
+    folder: backend/app
+    at: [121, 83]
+    size: [8, 60]
+  - id: controllers
+    label: Controllers
+    zone: backend
+    folder: backend/controllers
+    components:
+      file: "*_controller.py"
+      class: "*Controller"
+    at: [13, 83]
+    size: [105, 6]
+  - id: types
+    label: Types
+    zone: backend
+    # Not backend/types: that would be hidden by the standard library's module of that name.
+    folder: backend/datatypes
+    components:
+      file: ["*_schema.py", "*_registry.py", "enums.py"]
+    at: [2, 83]
+    size: [8, 60]
+  - id: config
+    label: Config
+    zone: backend
+    folder: backend/config
+    at: [94, 128]
+    size: [24, 6]
+  - id: utils
+    label: Utils
+    zone: backend
+    # Pure helpers with no dependencies.
+    folder: backend/utils
+    at: [67, 119]
+    size: [24, 6]
+  - id: operations
+    label: Operations
+    zone: backend
+    # One exported function per route. Controllers do auth, permissions and routing, and this does the
+    # work, with repos and models directly: services are for code that is genuinely reusable.
+    folder: backend/operations
+    components:
+      file: "*_operations.py"
+    at: [13, 92]
+    size: [105, 6]
+  - id: workflows
+    label: Workflows
+    zone: backend
+    folder: backend/workflows
+    components:
+      file: ["workflow.py", "activities.py", "variables.py", "*_activities.py"]
+      class: ["*Workflow", "*Error"]
+    # Stops short on the left for the wires from Operations down to Services, Repos and DB models.
+    at: [32, 101]
+    size: [86, 6]
+  - id: services
+    label: Services
+    zone: backend
+    folder: backend/services
+    components:
+      file: "*_service.py"
+      class: ["*Service", "*Error"]
+    # Stops short on the left for the wires from Operations down to Repos and DB models.
+    at: [28, 110]
+    size: [86, 6]
+  - id: repos
+    label: Repos
+    zone: backend
+    folder: backend/repos
+    components:
+      file: "*_repo.py"
+      class: "*Repo"
+    # Narrow and above DB models, so that Operations and Services each reach both in a straight line.
+    at: [22, 119]
+    size: [13, 15]
+  - id: db_models
+    label: DB models
+    zone: backend
+    folder: backend/models
+    components:
+      file: "*_model.py"
+      class: "*Model"
+    # Stops short on the left for the wire from Operations down to Ports.
+    at: [16, 137]
+    size: [21, 6]
+  - id: database
+    label: Database
+    zone: backend
+    # The connection and the ORM's base. Models build on it and repos query through it.
+    folder: backend/database
+    at: [40, 128]
+    size: [51, 12]
+  - id: integrations
+    label: Integrations
+    zone: backend
+    # External network calls.
+    folder: backend/integrations
+    components:
+      file: "*_client.py"
+      class: ["*Client", "*Error"]
+    at: [98, 119]
+    size: [20, 6]
+  - id: ports
+    label: Ports
+    zone: backend
+    # What the backend takes from outside itself, which a simulation replaces: the clock, and the
+    # randomness behind ids. Nothing else reads the machine's clock or draws randomness.
+    folder: backend/ports
+    components:
+      file: "*_port.py"
+      class: "*Port"
+    # Under everything that reads it: Operations, Services and Database reach it in a straight line.
+    at: [13, 146]
+    size: [105, 6]
+
+  # Spec: the app's executable specification. Only its Adapter touches the app.
+  - id: checks
+    label: Checks
+    zone: spec
+    # Every scenario played, every intent covered, the machinery sound: as pytest files.
+    folder: spec/mechanics/checks
+    components:
+      file: "test_*.py"
+    # Across the top. Wider than Features on both sides for its wires down to Sensors and the Adapter.
+    at: [137, 83]
+    size: [82, 6]
+  - id: features
+    label: Features
+    zone: spec
+    # The behavior, by feature: each folder says what a feature is, how it is done through the
+    # API and how on the pages.
+    folder: spec/features
+    # Stops short on both sides for the wires from Checks down to Sensors and the Adapter.
+    at: [141, 92]
+    size: [70, 15]
+  - id: sensors
+    label: Sensors
+    zone: spec
+    # How the app is told about the world, such as the language model's reading of a message.
+    folder: spec/mechanics/sensors
+    at: [137, 110]
+    size: [24, 6]
+  - id: world
+    label: World
+    zone: spec
+    # The data: the simulated truth. Knows nothing of the app or of the simulator.
+    folder: spec/world
+    # Beside Sensors, which reads it, and under Features.
+    at: [164, 110]
+    size: [24, 6]
+  - id: browser
+    label: Browser
+    zone: spec
+    # What the UI tests stand on: the two servers, the browser, and how a test works Skelett's fields.
+    folder: spec/mechanics/browser
+    # At the right, with nothing between it and the simulator's Public API.
+    at: [191, 110]
+    size: [24, 6]
+  - id: adapter
+    label: Adapter
+    zone: spec
+    # The app's setup of the simulator: the one subject handed to it. The only spec code that
+    # imports the backend.
+    folder: spec/mechanics/adapter
+    # At the bottom, facing App and Ports on one side and the simulator's Public API on the other.
+    at: [137, 128]
+    size: [82, 24]
+
+  # Simulator: plays an app's scenarios through simulated time. It knows no app.
+  - id: simulator_public
+    label: Public API
+    zone: simulator
+    # What a spec gets by importing the simulator. A spec enters the simulator only here.
+    folder: simulator/public
+    entry: true
+    # A rail beside the spec, which each spec district that uses the simulator reaches in a straight line.
+    at: [227, 83]
+    size: [8, 69]
+  - id: selfcheck
+    label: Selfcheck
+    zone: simulator
+    # The simulator's checks of what needs no app, as pytest files.
+    folder: simulator/selfcheck
+    components:
+      file: "test_*.py"
+    # Over the Kernel, the one district it checks.
+    at: [265, 83]
+    size: [35, 6]
+  - id: simulator_scenarios
+    label: Scenarios
+    zone: simulator
+    # The terms a spec is written in, the subject it hands over, playing, the sheet, the command.
+    folder: simulator/scenarios
+    at: [238, 92]
+    size: [51, 6]
+  - id: evaluation
+    label: Evaluation
+    zone: simulator
+    # What a run came to: its checks and its report.
+    folder: simulator/evaluation
+    # Half as wide as Scenarios above it, which leaves that district a lane down to the Rig.
+    at: [238, 101]
+    size: [24, 6]
+  - id: rig
+    label: Rig
+    zone: simulator
+    # Hosts an app for a run on the run's own database, clock, seed and workflow engine, and
+    # reaches it through its HTTP API alone.
+    folder: simulator/rig
+    at: [238, 128]
+    size: [51, 24]
+  - id: kernel
+    label: Kernel
+    zone: simulator
+    # Simulated time, the queue of events and seeded randomness.
+    folder: simulator/kernel
+    # A rail under the end of Selfcheck and beside the Rig. The rows between Evaluation and the Rig
+    # are left free for the wire from the Public API.
+    at: [292, 92]
+    size: [8, 60]
+
+rules:
+  # A module may always import itself. Anything not listed here is a deviation.
+  imports:
+    # Only the data layer talks to the API client. The app uses Skelett through its Public API,
+    # never the reverse.
+    frontend_app: [routes, skelett_adapter, public_api]
+    routes: [composed, skelett_adapter, collections, api_types, public_api]
+    composed: [skelett_adapter, collections, api_types, public_api]
+    skelett_adapter: [public_api]
+    collections: [api_clients, api_types]
+    api_clients: [api_types]
+    api_types: [types]
+
+    public_api: [form, form_ui, layouts, components, format, appearance]
+    form_ui: [form, components]
+    form: []
+    components: [format, ui_utils]
+    layouts: [ui_utils]
+    format: []
+    ui_utils: []
+    appearance: [tokens]
+    tokens: []
+
+    backend_app: [controllers, workflows, integrations, database, db_models, config]
+    controllers: [operations, types]
+    operations: [workflows, services, repos, db_models, types, ports]
+    workflows: [services, integrations, repos, types, ports]
+    services: [integrations, repos, db_models, types, config, utils, ports]
+    integrations: [config]
+    repos: [database, db_models, types]
+    db_models: [database, types]
+    database: [config, ports]
+    types: []
+    config: []
+    utils: []
+    ports: []
+
+    # A spec enters the simulator only through its Public API, and only its Adapter touches the app.
+    checks: [features, adapter, sensors, simulator_public]
+    features: [adapter, browser, sensors, world, simulator_public]
+    adapter: [sensors, world, simulator_public, backend_app, ports, integrations, types, services]
+    browser: [simulator_public]
+    sensors: [world]
+    world: []
+
+    # The simulator knows no app: it imports nothing outside itself.
+    selfcheck: [kernel]
+    simulator_public: [simulator_scenarios, evaluation, rig, kernel]
+    simulator_scenarios: [evaluation, rig]
+    evaluation: []
+    rig: [kernel]
+    kernel: []
+
+  # Third-party packages a module must not reach for directly. Queries belong in repos and
+  # external network calls in integrations, so those libraries stay out of the rest.
+  external_deny:
+    controllers: [sqlalchemy, httpx, openai]
+    operations: [sqlalchemy, httpx, openai]
+    workflows: [sqlalchemy, httpx, openai]
+    services: [sqlalchemy, httpx, openai]
+    repos: [httpx, openai]
+    integrations: [sqlalchemy]
+    types: [sqlalchemy, litestar]
+    db_models: [litestar]
+
+  # Files that must not exist, wherever they are.
+  forbid_files:
+    # Not a _folder: TanStack warns about each file in one, and makes an empty file a route.
+    - glob: "frontend/src/application/routes/**/-*/**"
+      except: "frontend/src/application/routes/**/-components/{Pascal}.tsx"
+      why: "the only -folder is -components, with Pascal case .tsx files directly in it: other code used by one route goes in the route file or -files beside its route.tsx, code shared by routes is a component"
+    - glob: "frontend/src/application/routes/**/*.css"
+      why: "pages have no CSS: layout comes from Skelett, and global styling is Skelett's"
+
+  # Files a module must not import, even from a module it may otherwise use.
+  forbid_imports:
+    routes:
+      - glob: "**/*.css"
+        why: "pages have no CSS"
+      - glob: "frontend/src/skelett/public/form.ts"
+        why: "forms go through the Skelett adapter's hook"
+    composed:
+      - glob: "frontend/src/skelett/public/form.ts"
+        why: "forms go through the Skelett adapter's hook"
+
+  # A component has to be used by at least this many files of another module.
+  single_use:
+    composed: {used_by: routes, min: 2}
+
+  # The most exported classes and functions one file of the module may have.
+  shape:
+    controllers: {max_classes: 1, max_functions: 0}
+    operations: {max_classes: 0}
+    repos: {max_classes: 1, max_functions: 0}
+    db_models: {max_classes: 1, max_functions: 0}
+    types: {max_functions: 0}
+
+  # Names that hold wherever the class is. A DB model is a *Model and a Pydantic class has an API suffix,
+  # so neither can pass for the other.
+  subclasses:
+    BaseModel: ["*Document", "*Schema", "*Request", "*Response"]
+
+  # A route and the -files and -components beside it are drawn as one building. route.tsx keeps the
+  # URL a flat $orderId.tsx has; index.tsx would add a trailing slash.
+  one_building:
+    routes: {main: ["route.tsx", "index.tsx"], parts: "-*"}
+
+  # For the reviewer, through `skelett complexity`: `check` doesn't look at these.
+  limits:
+    file_lines: 500
+    function_lines: 50
+    complexity: 20
+
+# What one module uses of another without importing it.
+links:
+  # A generated client function calls the route handler it's named after, so a path runs from a page
+  # to the database. Each controller has its own tag, and so its own client file.
+  - from: api_clients
+    to: controllers
+    match:
+      from: {export: "get{key}Url"}
+      to: {decorated: [get, post, put, patch, delete, head, options, route]}
+  # Skelett's CSS reads tokens through var(--x). That isn't an import, so these are drawn but can't
+  # be confirmed. Appearance is the one district that imports them.
+  - {from: form_ui, to: tokens}
+  - {from: components, to: tokens}
+  - {from: layouts, to: tokens}

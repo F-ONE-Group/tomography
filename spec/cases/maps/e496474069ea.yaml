@@ -1,0 +1,7 @@
+
+modules:
+  - {id: routes, lang: typescript, folder: routes, at: [0, 0]}
+  - {id: widgets, lang: typescript, folder: ui/widgets, at: [10, 0]}
+  - {id: layouts, lang: typescript, folder: ui/layouts, at: [20, 0]}
+rules:
+  imports: {routes: [widgets, layouts]}

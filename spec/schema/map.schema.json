@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tomography:schema:1:map",
+  "title": "Tomography map",
+  "description": "The architecture a codebase should have: its modules, what each may use, and how their parts are named. Kept as tomography.yaml at the root of the project.",
+  "type": "object",
+  "required": ["modules"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {"type": "string", "description": "What the board calls the map."},
+    "roots": {"$ref": "#/$defs/strings", "description": "The folders Python imports start from, where that isn't the root."},
+    "ignore": {"$ref": "#/$defs/strings", "description": "Globs of the files the map leaves out."},
+    "zones": {
+      "type": "object",
+      "description": "Frames on the board, each around its modules. Zones can't overlap.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["size"],
+        "additionalProperties": false,
+        "properties": {"at": {"$ref": "#/$defs/point"}, "size": {"$ref": "#/$defs/point"}}
+      }
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "A module is one folder, with everything in it.",
+        "required": ["id", "folder"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string"},
+          "zone": {"type": "string", "description": "The zone it is in, and must fit inside."},
+          "lang": {"type": "string", "description": "python, typescript or css are read. Any other language is drawn as unscanned, unless facts are given for it.", "default": "python"},
+          "folder": {"type": "string", "description": "One folder, from the root of the codebase. Not a glob."},
+          "entry": {"type": "boolean", "description": "A public API: importing through it counts as importing it, not what it re-exports."},
+          "components": {
+            "type": "object",
+            "description": "Name patterns for what is inside. `*` is anything, and {Pascal}, {camel} and {kebab} each match a whole word.",
+            "additionalProperties": false,
+            "properties": {"file": {"$ref": "#/$defs/strings"}, "class": {"$ref": "#/$defs/strings"}, "function": {"$ref": "#/$defs/strings"}}
+          },
+          "at": {"$ref": "#/$defs/point", "description": "Where it is on the board, in grid units."},
+          "size": {"$ref": "#/$defs/point"},
+          "meta": {"$ref": "#/$defs/meta"}
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "imports": {"$ref": "#/$defs/moduleLists", "description": "What each module may use. Anything not listed is a divergence."},
+        "external_deny": {"$ref": "#/$defs/moduleLists", "description": "Third-party packages a module must not import."},
+        "shape": {
+          "type": "object",
+          "description": "The most exported classes and functions one file of a module may have.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {"max_classes": {"type": "integer", "minimum": 0}, "max_functions": {"type": "integer", "minimum": 0}}
+          }
+        },
+        "forbid_files": {"$ref": "#/$defs/forbidden", "description": "Files that must not exist."},
+        "forbid_imports": {"type": "object", "description": "Files a module must not import, even from a module it may use.", "additionalProperties": {"$ref": "#/$defs/forbidden"}},
+        "single_use": {
+          "type": "object",
+          "description": "A component of the module has to be reached by at least this many files of another.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["used_by"],
+            "additionalProperties": false,
+            "properties": {"used_by": {"type": "string"}, "min": {"type": "integer", "minimum": 1, "default": 2}}
+          }
+        },
+        "subclasses": {"type": "object", "description": "Name patterns for the subclasses of a base class, wherever they are.", "additionalProperties": {"$ref": "#/$defs/strings"}},
+        "one_building": {
+          "type": "object",
+          "description": "A main file and the parts around it are drawn as one building. Parts are paths from its folder.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["main", "parts"],
+            "additionalProperties": false,
+            "properties": {"main": {"$ref": "#/$defs/strings"}, "parts": {"$ref": "#/$defs/strings"}}
+          }
+        },
+        "limits": {
+          "type": "object",
+          "description": "Size and complexity a reviewer may want to look at. `tomography complexity` lists what goes over; nothing fails on it.",
+          "additionalProperties": false,
+          "properties": {"file_lines": {"type": "integer"}, "function_lines": {"type": "integer"}, "complexity": {"type": "integer"}}
+        },
+        "pinned": {"type": "array", "items": {"type": "string"}, "description": "Modules whose every file needs a pin."},
+        "visible_to": {
+          "description": "Files only some may import, besides their own module.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["glob", "only", "why"],
+            "additionalProperties": false,
+            "properties": {
+              "glob": {"type": "string"},
+              "only": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^(pipeline|module|file):.+"}, "description": "Who may import it: pipeline:<id>, pipeline:* for the stages and runner of any, module:<id>, or file:<glob>."},
+              "why": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "description": "What one module uses of another without importing it. A link is permitted like an import.",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "additionalProperties": false,
+        "properties": {
+          "from": {"type": "string"},
+          "to": {"$ref": "#/$defs/strings"},
+          "match": {
+            "type": "object",
+            "description": "How the code shows the use: names on both sides that stand for the same key. Without it the link is declared and never confirmed.",
+            "required": ["from", "to"],
+            "additionalProperties": false,
+            "properties": {"from": {"$ref": "#/$defs/selector"}, "to": {"$ref": "#/$defs/selector"}}
+          }
+        }
+      }
+    },
+    "pins": {
+      "type": "array",
+      "description": "Where the code meets the outside.",
+      "items": {
+        "type": "object",
+        "required": ["id", "way"],
+        "additionalProperties": false,
+        "oneOf": [{"required": ["file"]}, {"required": ["module"]}],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string"},
+          "way": {"enum": ["in", "out"], "description": "A way in is what an outside system calls; a way out is what calls one."},
+          "file": {"type": "string"},
+          "module": {"type": "string"},
+          "side": {"enum": ["top", "bottom", "left", "right"], "description": "The side of its zone it is drawn beyond. A way in is on top and a way out at the bottom unless this says otherwise."},
+          "meta": {"$ref": "#/$defs/meta"}
+        }
+      }
+    },
+    "pipelines": {
+      "type": "array",
+      "description": "Chains of stages run in order. No stage imports a later one.",
+      "items": {
+        "type": "object",
+        "required": ["id", "stages"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string"},
+          "input": {"type": "string", "description": "The pin what it processes comes in by."},
+          "runner": {"type": "string", "description": "The file that runs the stages in order."},
+          "stages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "file"],
+              "additionalProperties": false,
+              "properties": {"id": {"type": "string"}, "file": {"type": "string"}, "meta": {"$ref": "#/$defs/meta"}}
+            }
+          },
+          "files": {"type": "object", "description": "What else it is made of, by a role the project names. Each file has to exist.", "additionalProperties": {"$ref": "#/$defs/strings"}},
+          "meta": {"$ref": "#/$defs/meta"}
+        }
+      }
+    },
+    "measurements": {"type": "array", "items": {"type": "string"}, "description": "Globs of the files the project writes its measured numbers to."},
+    "notes": {
+      "type": "array",
+      "description": "Labels on the board, and dashed lines with `to`.",
+      "items": {
+        "type": "object",
+        "required": ["at"],
+        "additionalProperties": false,
+        "properties": {"text": {"type": "string"}, "at": {"$ref": "#/$defs/spot"}, "to": {"$ref": "#/$defs/spot"}}
+      }
+    },
+    "meta": {"$ref": "#/$defs/meta"}
+  },
+  "$defs": {
+    "strings": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+    "moduleLists": {"type": "object", "additionalProperties": {"$ref": "#/$defs/strings"}},
+    "point": {"type": "array", "prefixItems": [{"type": "integer"}, {"type": "integer"}], "minItems": 2, "maxItems": 2},
+    "spot": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "minItems": 2, "maxItems": 2},
+    "meta": {"type": "object", "description": "What the project's own tools read off the map. Passed on as it is, and never interpreted."},
+    "forbidden": {
+      "oneOf": [{"$ref": "#/$defs/forbiddenEntry"}, {"type": "array", "items": {"$ref": "#/$defs/forbiddenEntry"}}]
+    },
+    "forbiddenEntry": {
+      "type": "object",
+      "required": ["glob", "why"],
+      "additionalProperties": false,
+      "properties": {"glob": {"type": "string"}, "except": {"type": "string"}, "why": {"type": "string", "description": "What the developer will read."}}
+    },
+    "selector": {
+      "type": "object",
+      "description": "Which names of a file take part. `{key}` in a pattern is the part both sides share; without it the whole name is the key. With only `decorated`, every function so decorated.",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "export": {"type": "string"},
+        "function": {"type": "string"},
+        "class": {"type": "string"},
+        "decorated": {"$ref": "#/$defs/strings", "description": "With one of these decorators, each by its last name."}
+      }
+    }
+  }
+}

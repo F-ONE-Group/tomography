@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tomography:schema:1:result",
+  "title": "Tomography result",
+  "description": "What a scan found: the map as drawn, what the code does, and where the two differ. `tomography check --format json` and `tomography export` write it, and the board draws it.",
+  "type": "object",
+  "required": ["schema", "map", "meta", "logical", "edges", "modules", "files", "pins", "pipelines", "measurements", "violations", "exceptions", "summary", "file_imports"],
+  "properties": {
+    "schema": {"const": 1},
+    "map": {"type": "string", "description": "The map's name."},
+    "meta": {"type": "object", "description": "The map's own `meta`, as it was written."},
+    "logical": {
+      "type": "object",
+      "description": "The map as a graph: zones, modules with their component patterns, notes, and what may use what.",
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "label", "parent"],
+            "properties": {
+              "id": {"type": "string"},
+              "kind": {"enum": ["zone", "module", "component", "note"]},
+              "label": {"type": "string"},
+              "parent": {"type": ["string", "null"]},
+              "at": {"type": ["array", "null"]},
+              "size": {"type": ["array", "null"]},
+              "lang": {"type": "string"},
+              "analyzed": {"type": "boolean", "description": "Whether anything reads the module's language."},
+              "folder": {"type": "string"},
+              "zone": {"type": "string"},
+              "entry": {"type": "boolean"},
+              "pinned": {"type": "boolean"},
+              "meta": {"type": "object"},
+              "component": {"enum": ["file", "class", "function"]},
+              "pattern": {"type": "string"},
+              "text": {"type": "string"},
+              "to": {"type": ["array", "null"]}
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["source", "target", "kind"],
+            "properties": {"source": {"type": "string"}, "target": {"type": "string"}, "kind": {"enum": ["contains", "permits"]}}
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "description": "Each pair of modules where one may use, or does use, the other.",
+      "items": {
+        "type": "object",
+        "required": ["source", "target", "state", "weight", "imports"],
+        "properties": {
+          "source": {"type": "string"},
+          "target": {"type": "string"},
+          "state": {
+            "enum": ["convergence", "divergence", "absence", "unscanned", "unmapped"],
+            "description": "convergence: permitted and used. divergence: used but not permitted. absence: permitted, never used. unscanned: permitted, and the code can't show it. unmapped: one end is a file no module holds."
+          },
+          "weight": {"type": "integer", "description": "How many imports."},
+          "imports": {"type": "array", "items": {"$ref": "#/$defs/import"}}
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "analyzed", "files", "sloc", "classes", "functions", "max_complexity", "afferent", "efferent", "instability", "errors", "warnings", "exceptions"],
+        "properties": {
+          "id": {"type": "string", "description": "A module's id, or __unmapped__ and __unmapped__:<zone> for the files no module holds."},
+          "analyzed": {"type": "boolean"},
+          "files": {"type": "integer"},
+          "sloc": {"type": "integer"},
+          "classes": {"type": "integer"},
+          "functions": {"type": "integer"},
+          "max_complexity": {"type": "integer"},
+          "afferent": {"type": "integer", "description": "How many modules use it."},
+          "efferent": {"type": "integer", "description": "How many modules it uses."},
+          "instability": {"type": ["number", "null"]},
+          "errors": {"type": "integer"},
+          "warnings": {"type": "integer"},
+          "exceptions": {"type": "integer"}
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "description": "One row for each building: a file, with the numbers of its parts added in.",
+      "items": {
+        "type": "object",
+        "required": ["path", "lang", "module", "sloc", "lines", "classes", "functions", "complexity", "max_complexity", "fan_in", "fan_out", "violations", "worst", "exceptions", "parse_error", "members", "parts"],
+        "properties": {
+          "path": {"type": "string"},
+          "lang": {"type": "string"},
+          "module": {"type": "string"},
+          "sloc": {"type": "integer"},
+          "lines": {"type": "integer"},
+          "classes": {"type": "integer"},
+          "functions": {"type": "integer"},
+          "complexity": {"type": "integer"},
+          "max_complexity": {"type": "integer"},
+          "fan_in": {"type": "integer"},
+          "fan_out": {"type": "integer"},
+          "violations": {"type": "integer"},
+          "worst": {"enum": ["error", "warning", null]},
+          "exceptions": {"type": "integer"},
+          "parse_error": {"type": ["string", "null"]},
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "name", "file", "line", "lines", "exported", "complexity"],
+              "properties": {
+                "kind": {"enum": ["class", "function"]},
+                "name": {"type": "string"},
+                "file": {"type": "string"},
+                "line": {"type": "integer"},
+                "lines": {"type": "integer"},
+                "exported": {"type": "boolean"},
+                "complexity": {"type": "integer"},
+                "methods": {"type": "integer"}
+              }
+            }
+          },
+          "parts": {"type": "array", "items": {"type": "object", "required": ["path", "sloc"], "properties": {"path": {"type": "string"}, "sloc": {"type": "integer"}}}}
+        }
+      }
+    },
+    "pins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "way", "side", "file", "module", "meta"],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string"},
+          "way": {"enum": ["in", "out"]},
+          "side": {"enum": ["top", "bottom", "left", "right"]},
+          "file": {"type": ["string", "null"]},
+          "module": {"type": ["string", "null"]},
+          "meta": {"type": "object"}
+        }
+      }
+    },
+    "pipelines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "input", "asks", "stages", "runner", "files", "missing", "meta"],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string"},
+          "input": {"type": ["string", "null"]},
+          "asks": {
+            "type": "array",
+            "description": "The ways out its stages or its runner import.",
+            "items": {"type": "object", "required": ["pin", "files"], "properties": {"pin": {"type": "string"}, "files": {"type": "array", "items": {"type": "string"}}}}
+          },
+          "stages": {
+            "type": "array",
+            "items": {"type": "object", "required": ["id", "file", "meta"], "properties": {"id": {"type": "string"}, "file": {"type": "string"}, "meta": {"type": "object"}}}
+          },
+          "runner": {"type": ["string", "null"]},
+          "files": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+          "missing": {"type": "array", "items": {"type": "string"}},
+          "meta": {"type": "object"}
+        }
+      }
+    },
+    "measurements": {"type": "array", "items": {"$ref": "#/$defs/measurement"}},
+    "violations": {"type": "array", "items": {"$ref": "#/$defs/violation"}},
+    "exceptions": {
+      "type": "array",
+      "description": "Violations a tomography-allow comment excuses.",
+      "items": {
+        "allOf": [{"$ref": "#/$defs/violation"}],
+        "required": ["reason", "comment_line"],
+        "properties": {"reason": {"type": "string"}, "comment_line": {"type": "integer"}}
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["files", "sloc", "classes", "functions", "convergences", "divergences", "absences", "unscanned_edges", "unmapped_files", "errors", "warnings", "exceptions", "conformance"],
+      "properties": {
+        "files": {"type": "integer"},
+        "sloc": {"type": "integer"},
+        "classes": {"type": "integer"},
+        "functions": {"type": "integer"},
+        "convergences": {"type": "integer"},
+        "divergences": {"type": "integer"},
+        "absences": {"type": "integer"},
+        "unscanned_edges": {"type": "integer"},
+        "unmapped_files": {"type": "integer"},
+        "errors": {"type": "integer"},
+        "warnings": {"type": "integer"},
+        "exceptions": {"type": "integer"},
+        "conformance": {"type": ["number", "null"], "description": "The share of buildings that break no rule, excused or not. Null when there are no files."}
+      }
+    },
+    "file_imports": {
+      "type": "array",
+      "description": "Each use of one file by another, once, as [source, target].",
+      "items": {"type": "array", "prefixItems": [{"type": "string"}, {"type": "string"}], "minItems": 2, "maxItems": 2}
+    }
+  },
+  "$defs": {
+    "import": {
+      "type": "object",
+      "required": ["source", "target", "line", "type_only", "deferred"],
+      "properties": {"source": {"type": "string"}, "target": {"type": "string"}, "line": {"type": "integer"}, "type_only": {"type": "boolean"}, "deferred": {"type": "boolean"}}
+    },
+    "violation": {
+      "type": "object",
+      "required": ["rule", "severity", "message", "module", "file", "line", "target"],
+      "properties": {
+        "rule": {"type": "string", "description": "`tomography explain` lists the rules."},
+        "severity": {"enum": ["error", "warning"]},
+        "message": {"type": "string"},
+        "module": {"type": "string"},
+        "file": {"type": ["string", "null"], "description": "Null when the finding is about the map, not a file."},
+        "line": {"type": ["integer", "null"]},
+        "target": {"type": ["string", "null"], "description": "The file imported, where the finding is about an import."}
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "description": "Numbers the project measured itself. A host app can hand the board more of these at runtime.",
+      "required": ["of", "title", "measured_at", "numbers"],
+      "properties": {
+        "of": {"type": "string", "pattern": "^(file|module|pin|pipeline|stage):.+", "description": "What was measured, as kind:id. A file's id is its path."},
+        "title": {"type": "string"},
+        "measured_at": {"type": "string"},
+        "numbers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "value"],
+            "properties": {"label": {"type": "string"}, "value": {"type": "number"}, "unit": {"type": "string"}, "bad": {"type": "boolean", "description": "A count of what went wrong."}}
+          }
+        },
+        "source": {"type": "string", "description": "The file it was read from."}
+      }
+    }
+  }
+}

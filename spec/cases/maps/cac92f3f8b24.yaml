@@ -1,0 +1,8 @@
+
+modules:
+  - {id: py, folder: py, at: [0, 0]}
+  - {id: ts, lang: typescript, folder: ts, at: [10, 0]}
+  - {id: css, lang: css, folder: css, at: [20, 0]}
+rules:
+  imports: {ts: [css, py]}
+  external_deny: {ts: ["@tanstack/react-db"]}

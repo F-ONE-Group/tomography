@@ -1,0 +1,924 @@
+/* The element's own stylesheet. It lives in the shadow root, so nothing here reaches the page, and the page's
+   rules reach nothing here. Colours and fonts are the --tb-… properties, which theme.ts declares on :host from
+   the page's --tomography-… ones. */
+
+:host {
+  display: block;
+  height: 600px;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--tb-surface-page);
+  color: var(--tb-ink-primary);
+  font: 13px/1.45 var(--tb-font);
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select {
+  height: 28px;
+  border: 1px solid var(--tb-border);
+  border-radius: 6px;
+  background: var(--tb-surface-2);
+  padding: 0 9px;
+}
+
+button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  background: var(--tb-surface-3);
+}
+
+button:disabled {
+  color: var(--tb-ink-muted);
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tb-accent);
+  outline-offset: 1px;
+}
+
+code,
+.mono {
+  font-family: var(--tb-font-mono);
+}
+
+code {
+  font-size: 12px;
+  color: var(--tb-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Top bar */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  flex: none;
+  padding: 0 12px;
+  background: var(--tb-surface-1);
+  border-bottom: 1px solid var(--tb-border);
+  overflow: hidden;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tb-ink-muted);
+}
+
+.field select {
+  color: var(--tb-ink-primary);
+  max-width: 170px;
+}
+
+.spacer {
+  flex: 1 1 0;
+}
+
+.segmented {
+  display: inline-flex;
+  flex: none;
+}
+
+.segmented button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.segmented button:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+
+.segmented button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.segmented button.active {
+  background: var(--tb-surface-3);
+  border-color: color-mix(in srgb, var(--tb-ink-secondary) 32%, transparent);
+  font-weight: 600;
+}
+
+/* Workspace */
+
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  min-height: 0;
+}
+
+.info-panel {
+  background: var(--tb-surface-1);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--tb-border);
+}
+
+.stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+canvas:focus-visible {
+  outline-offset: -2px;
+}
+
+/* What the board says when it has nothing to draw. */
+.message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--tb-ink-muted);
+  pointer-events: none;
+}
+
+/* Something that went wrong can be said over a board that is still up, so it brings its own background. */
+.message.error span {
+  padding: 7px 12px;
+  background: color-mix(in srgb, var(--tb-surface-page) 96%, transparent);
+  border: 1px solid var(--tb-border);
+  border-radius: 8px;
+  color: var(--tb-critical-text);
+}
+
+/* Tabs */
+
+.tabs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tab-strip {
+  display: flex;
+  flex: none;
+  border-bottom: 1px solid var(--tb-border);
+  padding: 0 6px;
+}
+
+.tab-strip button {
+  height: 36px;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  color: var(--tb-ink-muted);
+  border-bottom: 2px solid transparent;
+}
+
+.tab-strip button:hover:not(:disabled) {
+  background: none;
+  color: var(--tb-ink-primary);
+}
+
+.tab-strip button.active {
+  color: var(--tb-ink-primary);
+  border-bottom-color: var(--tb-accent);
+  font-weight: 600;
+}
+
+.tab-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+
+.hint {
+  color: var(--tb-ink-muted);
+  margin: 0 0 10px;
+}
+
+/* Import matrix */
+
+.matrix {
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.matrix th {
+  font-weight: 400;
+  color: var(--tb-ink-secondary);
+  white-space: nowrap;
+}
+
+.matrix tbody th {
+  text-align: right;
+  padding-right: 6px;
+  max-width: 116px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.matrix th.col {
+  height: 120px;
+  vertical-align: bottom;
+  padding: 0 0 4px;
+}
+
+.matrix th.col span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  display: inline-block;
+  max-height: 116px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.matrix td {
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--tb-ink-secondary) 7%, transparent);
+}
+
+.matrix td.self {
+  background: repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--tb-ink-secondary) 8%, transparent) 3px 4px);
+}
+
+.cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 20px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.cell.live {
+  color: var(--tb-accent);
+}
+
+.cell.open,
+.cell.copper {
+  color: var(--tb-permitted);
+}
+
+.cell.bad {
+  background: color-mix(in srgb, var(--tb-critical) 28%, transparent);
+  color: var(--tb-critical-text);
+  font-weight: 700;
+}
+
+.matrix-key {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  color: var(--tb-ink-muted);
+  font-size: 12px;
+}
+
+.matrix-key li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Overview */
+
+.hero {
+  margin-bottom: 12px;
+}
+
+.hero-value {
+  font-size: 42px;
+  line-height: 1.05;
+  font-weight: 650;
+}
+
+.hero-label {
+  color: var(--tb-ink-secondary);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tiles.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.tile {
+  background: var(--tb-surface-2);
+  border-radius: 6px;
+  padding: 7px 9px;
+  min-width: 0;
+}
+
+.tile-value {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tile-label {
+  color: var(--tb-ink-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+h2 {
+  font-size: 16px;
+  line-height: 1.3;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tb-ink-secondary);
+  margin: 16px 0 6px;
+}
+
+.eyebrow {
+  color: var(--tb-ink-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.muted {
+  color: var(--tb-ink-muted);
+}
+
+code.block {
+  display: block;
+  white-space: pre-wrap;
+  margin-bottom: 6px;
+}
+
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  height: auto;
+  color: var(--tb-accent);
+  margin-bottom: 8px;
+}
+
+button.link:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  margin: 8px 0;
+}
+
+.metric-grid dt {
+  color: var(--tb-ink-muted);
+}
+
+.metric-grid dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: auto;
+}
+
+table.data th,
+table.data td {
+  padding: 3px 4px;
+  text-align: right;
+  border-bottom: 1px solid color-mix(in srgb, var(--tb-ink-secondary) 7%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+table.data thead th {
+  color: var(--tb-ink-muted);
+  font-weight: 500;
+}
+
+table.data th:first-child {
+  text-align: left;
+  font-weight: 400;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+table.data td.muted {
+  text-align: left;
+}
+
+tr.clickable {
+  cursor: pointer;
+}
+
+tr.clickable:hover {
+  background: var(--tb-surface-2);
+}
+
+/* Deviations */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.chip {
+  height: 24px;
+  border-radius: 12px;
+  font-size: 12px;
+  padding: 0 9px;
+  color: var(--tb-ink-secondary);
+}
+
+.chip.active {
+  background: var(--tb-ink-primary);
+  color: var(--tb-ink-inverse);
+}
+
+.chip.active:hover:not(:disabled) {
+  background: var(--tb-ink-primary);
+}
+
+.violations,
+.imports {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.violations li {
+  border-bottom: 1px solid color-mix(in srgb, var(--tb-ink-secondary) 8%, transparent);
+}
+
+.violations button {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 4px;
+  cursor: pointer;
+}
+
+.violations button:hover {
+  background: var(--tb-surface-2);
+}
+
+.violations button:focus-visible {
+  outline: 2px solid var(--tb-accent);
+}
+
+.violations.plain li {
+  padding: 7px 4px;
+}
+
+.severity {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 11px;
+  color: var(--tb-ink-secondary);
+  margin-right: 6px;
+}
+
+.severity-icon {
+  font-weight: 700;
+}
+
+.violation-message {
+  overflow-wrap: anywhere;
+}
+
+.exception-reason {
+  display: block;
+  color: var(--tb-ink-muted);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.violations code {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--tb-ink-muted);
+}
+
+.imports button {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 3px 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.violations li > button:has(+ code, + .code-link) {
+  padding-bottom: 0;
+}
+
+.violations li > code {
+  padding: 0 4px 7px;
+}
+
+.violations.plain li > code {
+  padding: 0;
+}
+
+/* Styled here, and not as a row, wherever a row's button rules would reach it. */
+button.code-link,
+.violations button.code-link,
+.imports button.code-link {
+  all: unset;
+  display: block;
+  padding: 0 4px 7px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.violations.plain button.code-link,
+th button.code-link {
+  padding: 0;
+}
+
+th button.code-link {
+  display: inline;
+}
+
+button.code-link:hover code {
+  color: var(--tb-accent);
+  text-decoration: underline;
+}
+
+button.code-link:focus-visible {
+  outline: 2px solid var(--tb-accent);
+}
+
+.imports button:hover {
+  background: var(--tb-surface-2);
+}
+
+.imports button:focus-visible {
+  outline: 2px solid var(--tb-accent);
+}
+
+/* Overlay */
+
+.legend {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  margin: 0 auto;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--tb-surface-page) 88%, transparent);
+  border: 1px solid var(--tb-border);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--tb-ink-secondary);
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+
+.legend:empty {
+  display: none;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.legend-sep {
+  width: 1px;
+  background: var(--tb-border);
+}
+
+.swatch {
+  display: inline-block;
+  width: 18px;
+  flex: none;
+}
+
+.swatch.line {
+  height: 3px;
+  background: var(--swatch);
+}
+
+.swatch.dash {
+  height: 0;
+  border-top: 3px dashed var(--swatch);
+}
+
+.swatch.wire {
+  height: 8px;
+  border: 2px solid var(--swatch);
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+}
+
+.swatch.block {
+  width: 10px;
+  height: 10px;
+  background: var(--swatch);
+  border-radius: 2px;
+}
+
+.ramp {
+  display: inline-block;
+  width: 110px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.ramp-label {
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  max-width: 340px;
+  padding: 7px 10px;
+  background: color-mix(in srgb, var(--tb-surface-page) 96%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tb-ink-secondary) 20%, transparent);
+  border-radius: 6px;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.tooltip strong {
+  display: block;
+  margin-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+
+.tip-bad {
+  color: var(--tb-critical-text);
+}
+
+.shortcuts-button {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 28px;
+  padding: 0;
+  color: var(--tb-ink-secondary);
+}
+
+.shortcuts {
+  position: absolute;
+  right: 10px;
+  bottom: 46px;
+  z-index: 5;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--tb-surface-page) 96%, transparent);
+  border: 1px solid var(--tb-border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.shortcuts td {
+  padding: 2px 0;
+  color: var(--tb-ink-secondary);
+}
+
+.shortcuts td.mono {
+  padding-right: 16px;
+  color: var(--tb-ink-muted);
+  white-space: nowrap;
+}
+
+/* The frame's width, not the window's: a board is often one part of a page. */
+@container (max-width: 1250px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .field span {
+    display: none;
+  }
+}
+
+/* A tab beside the code: the panel goes under the board, which needs the width more. */
+@container (max-width: 800px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px 12px;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .info-panel {
+    border-left: 0;
+    border-top: 1px solid var(--tb-border);
+  }
+
+  .legend {
+    display: none;
+  }
+}
+
+/* Pipelines */
+
+button.pipeline-card {
+  display: block;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  background: var(--tb-surface-2);
+  border: 0;
+  border-left: 3px solid var(--tb-pipeline);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+
+button.pipeline-card:hover:not(:disabled) {
+  background: var(--tb-surface-3);
+}
+
+.pipeline-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.pipeline-flag {
+  color: var(--tb-critical-text);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.pipeline-chain {
+  color: var(--tb-ink-muted);
+  font-size: 11px;
+  margin: 2px 0 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pipeline-number .tile-label {
+  white-space: normal;
+}
+
+.pipeline-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.pipeline-number.bad .tile-value {
+  color: var(--tb-critical-text);
+}
+
+.pipeline-card .hint {
+  margin: 0;
+}
+
+button.link.pipeline-link {
+  display: block;
+  color: var(--tb-pipeline);
+}
+
+.pipeline-stages {
+  padding-left: 0;
+}
+
+.pipeline-off-board {
+  display: inline-block;
+  padding: 3px 0;
+}
+
+.tip-pipeline {
+  color: var(--tb-pipeline);
+}
+
+.pipeline-measured {
+  color: var(--tb-ink-secondary);
+  font-size: 11px;
+  margin: 6px 0 2px;
+}
+
+/* Pins */
+
+.pin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.pin-row > .muted {
+  width: 26px;
+  font-size: 11px;
+}
+
+button.link.pin-link {
+  display: block;
+}
+
+.swatch.pad {
+  width: 14px;
+  height: 9px;
+  border: 2px solid var(--swatch);
+  border-radius: 3px;
+}
+
+/* Meta */
+
+.metric-grid.meta dd {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* With no chrome there is the board and its tooltip, and nothing else. */
+
+:host([chrome="none"]) :is(.topbar, .info-panel, .legend, .shortcuts, .shortcuts-button) {
+  display: none;
+}
+
+:host([chrome="none"]) .workspace {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}

@@ -1,0 +1,30 @@
+
+name: t
+modules:
+  - {id: steps, folder: steps, at: [0, 0]}
+  - {id: clients, folder: clients, at: [10, 0]}
+  - {id: tools, folder: tools, at: [20, 0]}
+pins:
+  - {id: mail, label: Mail, way: in, file: steps/run.py, meta: {protocol: smtp}}
+  - {id: people, way: in, module: tools, side: in}
+  - {id: model, label: Model, way: out, file: clients/model.py}
+pipelines:
+  - id: matching
+    label: Matching
+    input: mail
+    runner: steps/run.py
+    stages:
+      - {id: first, file: steps/first.py}
+      - {id: second, file: steps/second.py, meta: {model: small}}
+    files:
+      improvable: [steps/helper.py]
+      guide: docs/matching.md
+    meta: {evaluation: tools/evaluate.py, label_tables: [messages]}
+measurements: ["data/*.metrics.json"]
+rules:
+  imports:
+    steps: [clients]
+    tools: [clients]
+  pinned: [clients]
+  visible_to:
+    - {glob: "clients/model.py", only: ["pipeline:*"], why: "what asks a model is measured"}

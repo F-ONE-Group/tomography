@@ -1,0 +1,6 @@
+
+modules:
+  - {id: a, folder: a, at: [0, 0], size: [6, 4]}
+  - {id: b, folder: b, at: [10, 0], size: [6, 4]}
+links:
+  - {from: a, to: b}

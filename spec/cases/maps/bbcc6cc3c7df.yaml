@@ -1,0 +1,4 @@
+
+modules:
+  - {id: api, folder: app/api, at: [0, 0]}
+  - {id: ui, folder: web/kit/ui, at: [10, 0]}

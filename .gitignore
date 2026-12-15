@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+node_modules/
+target/
+vscode/out/
+*.vsix
+dist/
+vscode/bin/
+npm/dist/
+# Copies of the licence, made as each package is built
+board/LICENSE
+vscode/LICENSE
+npm/tomography/LICENSE

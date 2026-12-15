@@ -1,0 +1,2 @@
+modules:
+  - {id: ts, lang: typescript, folder: lib, components: {file: '*.tsx'}}

@@ -1,0 +1,2 @@
+modules: [{id: a, zone: north, folder: a, at: [0, 0], size: [6, 4]}, {id: b, zone: south, folder: b, at: [0, 10], size: [6, 4]}]
+zones: {north: {at: [1, 0], size: [8, 4]}, south: {at: [0, 10], size: [6, 4]}}

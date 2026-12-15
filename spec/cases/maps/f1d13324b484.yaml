@@ -1,0 +1,12 @@
+
+modules:
+  - {id: routes, lang: typescript, folder: routes, at: [0, 0]}
+  - {id: kit, lang: typescript, folder: kit, at: [10, 0]}
+rules:
+  imports: {routes: [kit]}
+  forbid_files:
+    - {glob: "routes/**/-*/**", except: "routes/**/-ok/{Pascal}.tsx", why: "no -folders"}
+    - {glob: "routes/**/*.css", why: "no page CSS"}
+  forbid_imports:
+    routes:
+      - {glob: "**/*.css", why: "no page CSS"}

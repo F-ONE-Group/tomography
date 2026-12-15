@@ -1,0 +1,51 @@
+{
+  "name": "@f-one/tomography-board",
+  "version": "0.2.0",
+  "description": "A code city on a circuit board, as a <tomography-board> element: it draws the result document the Tomography engine writes",
+  "license": "MIT",
+  "author": "F-One Future of Work GmbH (https://f-one.group)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/F-ONE-Group/tomography.git",
+    "directory": "board"
+  },
+  "homepage": "https://github.com/F-ONE-Group/tomography/tree/main/board#readme",
+  "bugs": "https://github.com/F-ONE-Group/tomography/issues",
+  "keywords": [
+    "architecture",
+    "visualization",
+    "web-component",
+    "code-city",
+    "three"
+  ],
+  "type": "module",
+  "main": "./dist/lib/tomography-board.js",
+  "module": "./dist/lib/tomography-board.js",
+  "types": "./dist/lib/tomography-board.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/lib/tomography-board.d.ts",
+      "default": "./dist/lib/tomography-board.js"
+    }
+  },
+  "files": [
+    "dist/lib",
+    "LICENSE"
+  ],
+  "sideEffects": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "test": "node --test test/*.test.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/three": "^0.186.0",
+    "three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tomography:schema:1:measurements",
+  "title": "Tomography measurements",
+  "description": "A file of numbers a project measured itself, named by a glob under `measurements` in its map.",
+  "type": "object",
+  "required": ["measurements"],
+  "properties": {
+    "measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["of", "title", "measured_at"],
+        "properties": {
+          "of": {"type": "string", "pattern": "^(file|module|pin|pipeline|stage):.+", "description": "What was measured, as kind:id: file:app/x.py, module:services, pin:mail, pipeline:matching or stage:extractor."},
+          "title": {"type": "string", "description": "Which measurement this is, as in \"Live\" or \"Test coverage\"."},
+          "measured_at": {"type": "string", "description": "When. The newest of each label is the one shown."},
+          "numbers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label", "value"],
+              "properties": {"label": {"type": "string"}, "value": {"type": "number"}, "unit": {"type": "string"}, "bad": {"type": "boolean", "description": "A count of what went wrong."}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

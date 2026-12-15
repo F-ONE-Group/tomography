@@ -1,0 +1,452 @@
+{
+ "measurements": [
+  {
+   "of": "file:app/api/cart_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 92,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/coupon_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 94,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/customer_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 92,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/inventory_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 59,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/invoice_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 58,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/order_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 95,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/payment_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 58,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/product_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 47,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/refund_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 92,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/review_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 73,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/shipment_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 53,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/api/supplier_endpoint.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 46,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/cart_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 40,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/coupon_logic.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 85,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/customer_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 92,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/inventory_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 55,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/invoice_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 36,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/order_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 43,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/payment_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 42,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/product_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 39,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/refund_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 59,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/review_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 65,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/shipment_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 38,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/handlers/supplier_handler.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 94,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/cart_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 76,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/coupon_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 91,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/customer_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 60,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/inventory_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 64,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/invoice_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 72,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/order_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 98,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/payment_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 35,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/product_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 45,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/refund_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 93,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/review_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 70,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/shipment_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 87,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "file:app/repos/supplier_repo.py",
+   "title": "Test coverage",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "coverage",
+     "value": 45,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "of": "module:handlers",
+   "title": "Test run",
+   "measured_at": "2026-12-01",
+   "numbers": [
+    {
+     "label": "tests",
+     "value": 148
+    },
+    {
+     "label": "failing",
+     "value": 2,
+     "bad": true
+    }
+   ]
+  }
+ ]
+}

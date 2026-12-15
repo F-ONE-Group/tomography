@@ -1,0 +1,2 @@
+modules: [{id: web, lang: typescript, folder: web, at: [0, 0]}, {id: app, lang: typescript, folder: app, at: [10, 0]}]
+rules: {imports: {app: [web]}}

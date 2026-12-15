@@ -1,0 +1,9 @@
+
+name: t
+ignore: ["**/gen/**"]
+modules:
+  - {id: a, folder: a, at: [0, 0]}
+  - {id: web, lang: typescript, folder: web, at: [10, 0]}
+rules:
+  one_building: {a: {main: "main_*.py", parts: "part_*.py"}}
+  limits: {file_lines: 6, function_lines: 4, complexity: 9}

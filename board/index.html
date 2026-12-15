@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tomography</title>
+    <link rel="stylesheet" href="/src/app.css" />
+  </head>
+  <body>
+    <tomography-board>
+      <div slot="toolbar" class="brand">Tomography</div>
+      <label slot="toolbar" class="field" id="map-field"><span>Map</span><select id="map-select" aria-label="Map"></select></label>
+      <form slot="toolbar" class="scan-form" id="scan-form">
+        <input id="root-input" type="text" spellcheck="false" placeholder="Path to a codebase" aria-label="Path to a codebase" />
+        <button type="submit" class="primary">Scan</button>
+      </form>
+      <span slot="toolbar" id="status" role="status"></span>
+    </tomography-board>
+    <script type="module" src="/src/app.ts"></script>
+  </body>
+</html>

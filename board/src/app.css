@@ -1,0 +1,74 @@
+/* The live page's own controls: the map, the codebase and the Scan button. */
+
+@import './page.css';
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select,
+input[type="text"] {
+  height: 28px;
+  border: 1px solid var(--tb-border);
+  border-radius: 6px;
+  background: var(--tb-surface-2);
+  padding: 0 9px;
+}
+
+button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tb-accent);
+  outline-offset: 1px;
+}
+
+button.primary {
+  background: var(--tb-accent);
+  border-color: transparent;
+  color: var(--tb-ink-inverse);
+  font-weight: 600;
+}
+
+button.primary:hover {
+  background: var(--tb-accent-hover);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tb-ink-muted);
+}
+
+.field select {
+  color: var(--tb-ink-primary);
+  max-width: 170px;
+}
+
+.scan-form {
+  display: flex;
+  gap: 4px;
+  margin-left: 8px;
+  flex: 0 1 300px;
+  min-width: 150px;
+}
+
+.scan-form input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--tb-font-mono);
+  font-size: 12px;
+}
+
+@media (max-width: 1250px) {
+  .field span {
+    display: none;
+  }
+}

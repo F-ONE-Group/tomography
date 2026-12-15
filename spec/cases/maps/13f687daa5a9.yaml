@@ -1,0 +1,157 @@
+# The desired architecture of a full-stack app.
+#
+# 1) modules: what exists and where it lives. A module is one folder, with everything in it.
+#    `components` gives the name patterns for a module's files, classes and functions.
+# 2) rules: what may import what, how components must be shaped, and the size limits a reviewer weighs.
+#
+# `at` and `size` place each module on the board, in grid units. Traces are routed
+# from this map before any code is looked at, so the board never moves when code does.
+# The board reads top to bottom in the direction imports may flow, from routes down to DB
+# models, so a wire going up is wrong at a glance. Types and configurations are imported by
+# most backend layers, so they run alongside them as rails. Rows are 6 tall on a pitch of 9.
+# Python, TypeScript and CSS modules are scanned. Imports can't show a link that crosses
+# languages, like API clients calling endpoints, so those stay unconfirmed.
+name: Full-stack reference
+ignore:
+  - "**/tests/**"
+  - "**/migrations/**"
+  - "**/*.test.*"
+  - "**/*.stories.*"
+
+# Each zone is a frame on the board around its districts. Zones can't overlap.
+zones:
+  frontend: {at: [0, 0], size: [74, 48]}
+  backend: {at: [0, 52], size: [74, 39]}
+
+modules:
+  # Frontend
+  - id: routes
+    label: Routes
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/routes
+    at: [2, 4]
+    size: [70, 6]
+  - id: composed
+    label: Composed components
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/components/composed
+    at: [19, 13]
+    size: [24, 15]
+  - id: primitives
+    label: Primitive components
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/components/primitives
+    at: [50, 13]
+    size: [22, 6]
+  - id: collections
+    label: TanStack DB collections
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/collections
+    at: [16, 31]
+    size: [27, 6]
+  - id: api_clients
+    label: API clients
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/api
+    at: [13, 40]
+    size: [59, 6]
+  - id: layout
+    label: Layout primitives
+    zone: frontend
+    lang: typescript
+    folder: frontend/src/components/layout
+    at: [46, 22]
+    size: [26, 6]
+
+  # Backend
+  - id: endpoints
+    label: Backend endpoints
+    zone: backend
+    folder: app/api
+    components:
+      file: "*_endpoint.py"
+      function: "*"
+    at: [13, 56]
+    size: [48, 6]
+  - id: handlers
+    label: Handlers
+    zone: backend
+    folder: app/handlers
+    components:
+      file: "*_handler.py"
+      class: "*Handler"
+    at: [13, 65]
+    size: [48, 6]
+  - id: repos
+    label: Repos
+    zone: backend
+    folder: app/repos
+    components:
+      file: "*_repo.py"
+      class: "*Repo"
+    at: [13, 74]
+    size: [48, 6]
+  - id: config
+    label: Configurations
+    zone: backend
+    folder: app/config
+    at: [2, 56]
+    size: [8, 33]
+  - id: types
+    label: Types
+    zone: backend
+    folder: app/types
+    components:
+      file: "*_types.py"
+    at: [64, 56]
+    size: [8, 33]
+  - id: db_models
+    label: DB models
+    zone: backend
+    folder: app/models
+    components:
+      file: "*_model.py"
+      class: "*Model"
+    at: [13, 83]
+    size: [48, 6]
+
+rules:
+  # A module may always import itself. Anything not listed here is a deviation.
+  imports:
+    routes: [composed, primitives, layout, collections, api_clients]
+    composed: [primitives, layout, collections]
+    primitives: []
+    layout: []
+    collections: [api_clients]
+    api_clients: [endpoints, types]
+    endpoints: [handlers, types, config]
+    handlers: [repos, types, config]
+    repos: [db_models, types, config]
+    db_models: [types, config]
+    types: []
+    config: []
+
+  # Third-party packages a module must not reach for directly.
+  external_deny:
+    endpoints: [sqlalchemy]
+    handlers: [sqlalchemy]
+    types: [sqlalchemy, fastapi]
+    db_models: [fastapi]
+
+  # The most exported classes and functions one file of the module may have.
+  shape:
+    endpoints: {max_classes: 0}
+    handlers: {max_classes: 1, max_functions: 0}
+    repos: {max_classes: 1, max_functions: 0}
+    db_models: {max_classes: 1, max_functions: 0}
+    types: {max_functions: 0}
+
+  limits:
+    file_lines: 200
+    function_lines: 40
+    complexity: 10

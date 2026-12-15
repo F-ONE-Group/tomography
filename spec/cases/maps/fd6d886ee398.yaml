@@ -1,0 +1,15 @@
+
+name: t
+modules:
+  - {id: a, folder: a, at: [0, 0], components: {file: "*_a.py", class: "*A"}}
+  - {id: b, folder: b, entry: true, at: [10, 0], components: {function: "ok*"}}
+  - {id: c, folder: c, at: [20, 0]}
+  - {id: web, lang: typescript, folder: web, at: [30, 0], components: {function: "ok*"}}
+rules:
+  imports:
+    a: [b]
+    b: [c]
+    web: [a]
+  external_deny: {b: [sqlalchemy]}
+  shape: {a: {max_classes: 1, max_functions: 0}}
+  limits: {complexity: 2}

@@ -1,0 +1,7 @@
+
+zones:
+  frontend: {at: [0, 0], size: [8, 4]}
+  kit: {at: [9, 0], size: [8, 4]}
+modules:
+  - {id: app, zone: frontend, lang: typescript, folder: web/src/app, at: [0, 0]}
+  - {id: kit, zone: kit, lang: typescript, folder: web/src/kit/ui, at: [10, 0]}

@@ -1,0 +1,9 @@
+{
+  "name": "tomography-repo",
+  "private": true,
+  "workspaces": ["board", "vscode"],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  }
+}

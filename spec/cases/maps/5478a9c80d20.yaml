@@ -1,0 +1,2 @@
+modules: [{id: a, folder: x}]
+rules: {single_use: {a: {used_by: ghost}}}

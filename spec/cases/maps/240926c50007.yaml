@@ -1,0 +1,1 @@
+modules: [{id: web, lang: typescript, folder: web, at: [0, 0], components: {file: "{Pascal}.tsx"}}]

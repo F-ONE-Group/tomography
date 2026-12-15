@@ -1,0 +1,103 @@
+{
+  "name": "tomography",
+  "displayName": "Tomography",
+  "description": "Check a codebase against a map of its architecture: the board in a tab, and what differs in the Problems panel",
+  "version": "0.2.0",
+  "publisher": "f-one",
+  "license": "MIT",
+  "author": {
+    "name": "F-One Future of Work GmbH",
+    "url": "https://f-one.group"
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#2E3440",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/F-ONE-Group/tomography.git",
+    "directory": "vscode"
+  },
+  "homepage": "https://github.com/F-ONE-Group/tomography#readme",
+  "bugs": {
+    "url": "https://github.com/F-ONE-Group/tomography/issues"
+  },
+  "keywords": [
+    "architecture",
+    "dependencies",
+    "imports",
+    "layers",
+    "code city",
+    "python",
+    "typescript",
+    "ai agents"
+  ],
+  "private": true,
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Linters",
+    "Visualization"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In a workspace that isn't trusted, only the analyzer that comes with the extension runs, never one the project installed. It reads code and never runs it."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "tomography.openBoard",
+        "title": "Tomography: Open Board"
+      },
+      {
+        "command": "tomography.check",
+        "title": "Tomography: Check Now"
+      },
+      {
+        "command": "tomography.init",
+        "title": "Tomography: Draft a Map from This Codebase"
+      },
+      {
+        "command": "tomography.theme",
+        "title": "Tomography: Edit the Board's Theme"
+      }
+    ],
+    "configuration": {
+      "title": "Tomography",
+      "properties": {
+        "tomography.map": {
+          "type": "string",
+          "default": "tomography.yaml",
+          "description": "The project's map, relative to the workspace folder."
+        },
+        "tomography.command": {
+          "type": "string",
+          "default": "",
+          "description": "The path to the tomography command. Empty uses the one installed in the project (in a .venv or node_modules, there or one folder down), and failing that the one that comes with the extension."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "node --test test/*.test.ts",
+    "bundle": "node scripts/bundle.mjs",
+    "package": "npm run build && node scripts/bundle.mjs && vsce package --no-dependencies",
+    "vscode:prepublish": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/vscode": "~1.100.0",
+    "@vscode/vsce": "^4.1.0",
+    "typescript": "^7.0.2"
+  }
+}

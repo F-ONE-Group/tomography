@@ -1,0 +1,29 @@
+[package]
+name = "tomography"
+version = "0.2.0"
+description = "Check a codebase against a map of the architecture it should have"
+license = "MIT"
+authors = ["F-One Future of Work GmbH"]
+homepage = "https://f-one.group"
+repository = "https://github.com/F-ONE-Group/tomography"
+readme = "../../README.md"
+keywords = ["architecture", "static-analysis", "linter", "python", "typescript"]
+categories = ["development-tools", "command-line-utilities"]
+publish = false
+edition = "2024"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+indexmap = { version = "2.15.0", features = ["serde"] }
+rayon = "1.12.0"
+regex = "1.13.2"
+saphyr = "0.4.1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+tiny_http = "0.12.0"
+tree-sitter = "0.27"
+tree-sitter-python = "0.25.0"
+tree-sitter-typescript = "0.23"
+
+[dev-dependencies]
+jsonschema = { version = "0.66.0", default-features = false }

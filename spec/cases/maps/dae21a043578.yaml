@@ -1,0 +1,2 @@
+modules: [{id: a, folder: x}]
+rules: {subclasses: {BaseModel: [42]}}

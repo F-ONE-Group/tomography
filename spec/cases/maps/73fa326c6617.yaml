@@ -1,0 +1,1 @@
+modules: [{id: a, folder: x, at: [0, 0]}, {id: b, folder: y, at: [1, 1]}]

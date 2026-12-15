@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tomography:schema:1:facts",
+  "title": "Tomography facts",
+  "description": "What static analysis found in each file, with every import followed. `tomography facts` writes it, and `--facts` reads it for files in a language Tomography doesn't read itself.",
+  "type": "object",
+  "required": ["schema", "files"],
+  "properties": {
+    "schema": {"const": 1},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "lang"],
+        "properties": {
+          "path": {"type": "string", "description": "From the root of the codebase, with forward slashes."},
+          "lang": {"type": "string", "description": "The language, as the map's modules name it under `lang`."},
+          "sloc": {"type": "integer", "minimum": 0, "description": "Lines with code on them."},
+          "lines": {"type": "integer", "minimum": 0},
+          "entry": {"type": "boolean", "description": "Whether the file only stands for its folder, as __init__.py and index.ts do."},
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": {"type": "string"},
+                "line": {"type": "integer"},
+                "lines": {"type": "integer"},
+                "exported": {"type": "boolean", "default": true},
+                "bases": {"type": "array", "items": {"type": "string"}},
+                "decorators": {"type": "array", "items": {"type": "string"}},
+                "methods": {"type": "array", "items": {"$ref": "#/$defs/function"}}
+              }
+            }
+          },
+          "functions": {"type": "array", "items": {"$ref": "#/$defs/function"}},
+          "exports": {"type": "object", "description": "Names declared here and exported, with the line of each.", "additionalProperties": {"type": "integer"}},
+          "imports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "An import that has been followed: `target` is a file of the codebase, or `package` is what it names outside it.",
+              "properties": {
+                "target": {"type": ["string", "null"]},
+                "package": {"type": ["string", "null"]},
+                "line": {"type": "integer"},
+                "type_only": {"type": "boolean", "description": "Only for types, so nothing runs because of it."},
+                "deferred": {"type": "boolean", "description": "Not run when the file loads, so it can't close an import cycle."}
+              }
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "description": "The tomography-allow comments in the file.",
+            "items": {
+              "type": "object",
+              "required": ["rule", "reason", "line"],
+              "properties": {
+                "rule": {"type": "string"},
+                "reason": {"type": "string"},
+                "line": {"type": "integer", "description": "Where the comment is."},
+                "covers": {"type": ["integer", "null"], "description": "The line it excuses, or null for the file itself."}
+              }
+            }
+          },
+          "parse_error": {"type": ["string", "null"]}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "function": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string"},
+        "line": {"type": "integer"},
+        "lines": {"type": "integer"},
+        "complexity": {"type": "integer", "minimum": 1, "description": "1, and 1 more for each decision path."},
+        "exported": {"type": "boolean", "default": true},
+        "decorators": {"type": "array", "items": {"type": "string"}, "description": "Each by its last name: @app.get(\"/x\") is get."}
+      }
+    }
+  }
+}
