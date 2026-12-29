@@ -8,18 +8,6 @@ pins:
   - {id: mail, label: Mail, way: in, file: steps/run.py, meta: {protocol: smtp}}
   - {id: people, way: in, module: tools, side: in}
   - {id: model, label: Model, way: out, file: clients/model.py}
-pipelines:
-  - id: matching
-    label: Matching
-    input: mail
-    runner: steps/run.py
-    stages:
-      - {id: first, file: steps/first.py}
-      - {id: second, file: steps/second.py, meta: {model: small}}
-    files:
-      improvable: [steps/helper.py]
-      guide: docs/matching.md
-    meta: {evaluation: tools/evaluate.py, label_tables: [messages]}
 measurements: ["data/*.metrics.json"]
 rules:
   imports:
@@ -27,4 +15,4 @@ rules:
     tools: [clients]
   pinned: [clients]
   visible_to:
-    - {glob: "clients/model.py", only: ["pipeline:*"], why: "what asks a model is measured"}
+    - {glob: "clients/model.py", only: ["module:tools"], why: "what asks a model is measured"}

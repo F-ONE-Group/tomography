@@ -8,8 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { DEFAULT_ENCODING, encodedColor, heightOf, scaleOf, type Encoding } from './encoding.ts';
 import { NAMEPLATE, NOTE_SIZE, PIN_TEXT, importPath, type BoardLayout, type Building, type District, type PinPad, type Trace } from './layout.ts';
-import { pipelineHeadline, stageNumbers } from './measurements.ts';
-import { isUnplaced, pipelineFiles, pipelinesOf, shownNumber } from './model.ts';
+import { isUnplaced } from './model.ts';
 import type { Point, Rect } from './router.ts';
 import { luminance, opaque, withAlpha, zonesOf, type Theme } from './theme.ts';
 import type { BoardEdge, BoardSelection, EdgeState, FileRow, Measurement, PinRow } from './types.ts';
@@ -147,8 +146,6 @@ export class BoardScene {
   private traces: FlowObject[] = [];
   private wires: FlowObject[] = [];
   private wireGroup = new THREE.Group();
-  private pipelineGroup = new THREE.Group();
-  private pipelineBoxes = new THREE.Group();
   private pads: THREE.InstancedMesh | null = null;
   private districtHits = new Map<THREE.Object3D, District>();
   private pinHits = new Map<THREE.Object3D, PinPad>();
@@ -200,7 +197,7 @@ export class BoardScene {
     this.selectionBox.visible = false;
     this.selectionRect = new THREE.LineLoop(new THREE.BufferGeometry(), this.outlineMaterial);
     this.selectionRect.visible = false;
-    this.scene.add(this.selectionBox, this.selectionRect, this.pipelineBoxes);
+    this.scene.add(this.selectionBox, this.selectionRect);
 
     const signal = this.listening.signal;
     canvas.addEventListener('pointermove', this.handlePointerMove, { signal });
@@ -226,7 +223,6 @@ export class BoardScene {
     this.resizes.disconnect();
     this.controls.dispose();
     this.clearRoot();
-    this.pipelineBoxes.clear();
     this.boardTexture?.dispose();
     this.selectionBox.geometry.dispose();
     this.selectionRect.geometry.dispose();
@@ -264,11 +260,10 @@ export class BoardScene {
     this.applyEncoding();
   }
 
-  /** The numbers changed and the layout did not: the nameplates, the stage signs and whatever is encoded are drawn again. */
+  /** The numbers changed and the layout did not: whatever is encoded is drawn again. */
   setMeasurements(measurements: Measurement[], encoding: Encoding): void {
     this.measurements = measurements;
     this.encoding = encoding;
-    this.drawBoard();
     this.applyEncoding();
   }
 
@@ -375,19 +370,6 @@ export class BoardScene {
     this.focusAt(world.x, world.y, 80);
   }
 
-  focusPipeline(id: string): void {
-    const pipeline = this.layout?.pipelines.find((p) => p.id === id);
-    const stages = (pipeline?.stages ?? []).flatMap((s) => this.layout!.buildingByPath.get(s.file) ?? []).map((b) => this.toWorld(b.x, b.y));
-    if (!pipeline || !stages.length) return;
-    // With the pins at its ends, so the whole path is in view.
-    const ends = [pipeline.input, ...pipeline.asks.map((a) => a.pin)];
-    const pads = this.layout!.pins.filter((p) => ends.includes(p.pin.id)).map((p) => this.toWorld(p.rect.x + p.rect.w / 2, p.rect.y + p.rect.h / 2));
-    const box = new THREE.Box2().setFromPoints([...stages, ...pads]);
-    const center = box.getCenter(new THREE.Vector2());
-    const size = box.getSize(new THREE.Vector2());
-    this.focusAt(center.x, center.y, Math.max(size.x, size.y) * 1.75 + 16);
-  }
-
   focusEdge(source: string, target: string): void {
     const a = this.layout?.districts.find((d) => d.id === source);
     const b = this.layout?.districts.find((d) => d.id === target);
@@ -435,7 +417,6 @@ export class BoardScene {
   private clearRoot(): void {
     this.disposeGroup(this.root);
     this.wireGroup = new THREE.Group();
-    this.pipelineGroup = new THREE.Group();
     this.traces = [];
     this.wires = [];
     this.districtHits.clear();
@@ -452,7 +433,7 @@ export class BoardScene {
     this.buildDistricts();
     this.buildTraces();
     this.buildBuildings();
-    this.root.add(this.wireGroup, this.pipelineGroup);
+    this.root.add(this.wireGroup);
     this.applyEncoding();
     this.applySelection();
     const b = this.layout.bounds;
@@ -626,18 +607,6 @@ export class BoardScene {
       ctx.font = font(0.58, 400, theme.fontMono);
       ctx.fillStyle = silk(0.75);
       ctx.fillText(this.subtitle(d), X(r.x + 0.6), Y(r.y + r.h - 0.4), (r.w - 1) * ppu);
-      if (d.pipeline) {
-        // A pipeline's district says how it does beside its name: its numbers are what it is on the board for.
-        ctx.textAlign = 'right';
-        ctx.font = font(1, 500);
-        let right = X(r.x + r.w - 0.6);
-        for (const n of pipelineHeadline(this.measurements, d.pipeline.id).reverse()) {
-          const said = `${shownNumber(n)} ${n.label}`;
-          ctx.fillStyle = n.bad && n.value ? theme.criticalText : theme.silk;
-          ctx.fillText(said, right, Y(r.y + r.h - 1.15));
-          right -= ctx.measureText(said).width + 0.9 * ppu;
-        }
-      }
     }
 
     // Pins: a pad beyond the zone's edge, and a lead between it and its district, with a head that says which way it goes.
@@ -648,8 +617,7 @@ export class BoardScene {
       const reach = Math.hypot(tip[0] - tail[0], tip[1] - tail[1]) || 1;
       const ux = (tip[0] - tail[0]) / reach;
       const uy = (tip[1] - tail[1]) / reach;
-      const color = pipelinesOf(this.layout.pipelines, pad.pin.id).length ? theme.pipeline : theme.frame;
-      ctx.strokeStyle = ctx.fillStyle = color;
+      ctx.strokeStyle = ctx.fillStyle = theme.frame;
       ctx.lineWidth = 0.1 * ppu;
       ctx.beginPath();
       ctx.moveTo(X(tail[0]), Y(tail[1]));
@@ -833,123 +801,7 @@ export class BoardScene {
       if (this.beaconsError) this.beaconsError.instanceMatrix.needsUpdate = true;
     }
     this.buildWires();
-    this.buildPipelines();
     this.applySelection();
-  }
-
-  /** A cap on each stage's roof, and an arc from the pin a pipeline's input comes in by, through its stages in order, to the ways out they ask: a pipeline reads as a chain across the city. */
-  private buildPipelines(): void {
-    this.disposeGroup(this.pipelineGroup);
-    const layout = this.layout!;
-    const material = () => new THREE.MeshBasicMaterial({ color: opaque(this.theme.pipeline) });
-    const roofOf = (path: string, lift = 0): THREE.Vector3 | null => {
-      const b = layout.buildingByPath.get(path);
-      if (!b) return null;
-      const w = this.toWorld(b.x, b.y);
-      return new THREE.Vector3(w.x, this.heights[layout.buildings.indexOf(b)] + lift, w.y);
-    };
-    const padOf = (id: string | null): THREE.Vector3 | null => {
-      const pad = layout.pins.find((p) => p.pin.id === id);
-      if (!pad) return null;
-      const w = this.toWorld(pad.rect.x + pad.rect.w / 2, pad.rect.y + pad.rect.h / 2);
-      return new THREE.Vector3(w.x, 0.06, w.y);
-    };
-    const arc = (group: THREE.Group, from: THREE.Vector3 | null, to: THREE.Vector3 | null) => {
-      if (!from || !to) return;
-      const distance = from.distanceTo(to);
-      const lift = Math.max(from.y, to.y) + 0.8 + distance * 0.12;
-      const curve = new THREE.CubicBezierCurve3(
-        from,
-        new THREE.Vector3().lerpVectors(from, to, 0.25).setY(lift),
-        new THREE.Vector3().lerpVectors(from, to, 0.75).setY(lift),
-        to,
-      );
-      group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(32, Math.round(distance * 2)), 0.07, 6), material()));
-      // The head says which way the chain runs.
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 8).rotateX(Math.PI / 2), material());
-      head.position.copy(curve.getPoint(1 - Math.min(0.06, 0.6 / (distance || 1))));
-      head.lookAt(to);
-      group.add(head);
-    };
-    for (const pipeline of layout.pipelines) {
-      // One group for each pipeline, so that selecting one hides the others.
-      const group = new THREE.Group();
-      group.name = pipeline.id;
-      this.pipelineGroup.add(group);
-      const roofs = pipeline.stages.flatMap((stage) => {
-        const b = layout.buildingByPath.get(stage.file);
-        const roof = roofOf(stage.file, 0.14);
-        if (!b || !roof) return [];
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(b.side + 0.16, 0.14, b.side + 0.16), material());
-        cap.position.set(roof.x, roof.y - 0.07, roof.z);
-        group.add(cap);
-        const said = stageNumbers(this.measurements, stage.id)[0];
-        if (said) {
-          group.add(this.stageSign(`${shownNumber(said)} ${said.label}`, roof));
-        }
-        return [roof];
-      });
-      arc(group, padOf(pipeline.input), roofs[0] ?? null);
-      roofs.slice(1).forEach((to, i) => arc(group, roofs[i], to));
-      const stageFiles = new Set(pipeline.stages.map((s) => s.file));
-      for (const asked of pipeline.asks) {
-        // From the stages that ask it. The runner only passes the client on, so it stands in when no stage imports it.
-        const stages = asked.files.filter((f) => stageFiles.has(f));
-        for (const file of stages.length ? stages : asked.files) arc(group, roofOf(file, stageFiles.has(file) ? 0.14 : 0), padOf(asked.pin));
-      }
-    }
-  }
-
-  /** Shows the stage signs of the pipeline selected, and no other: a pipeline's district says its headline, and its stages say theirs once it is looked at. Stages often stand side by side: a sign that would cover another steps north of it instead. */
-  private placeStageSigns(shown: string | undefined): void {
-    const signs: THREE.Sprite[] = [];
-    for (const group of this.pipelineGroup.children) {
-      for (const child of group.children) {
-        if (!(child instanceof THREE.Sprite)) continue;
-        child.visible = group.name === shown;
-        if (child.visible) signs.push(child);
-      }
-    }
-    const rows: THREE.Sprite[][] = [];
-    for (const sign of signs.sort((a, b) => a.position.x - b.position.x)) {
-      const roof: THREE.Vector3 = sign.userData.roof;
-      const free = (row: THREE.Sprite[]) => row.every((other) => Math.abs(other.userData.roof.x - roof.x) > (other.scale.x + sign.scale.x) / 2 + 0.2 || Math.abs(other.userData.roof.z - roof.z) > 3);
-      let level = rows.findIndex(free);
-      if (level < 0) level = rows.push([]) - 1;
-      rows[level].push(sign);
-      sign.position.z = roof.z - 1.2 - level * (sign.scale.y + 0.25);
-    }
-  }
-
-  /** A stage's first number, on a sign over its roof that always faces the camera. */
-  private stageSign(text: string, roof: THREE.Vector3): THREE.Sprite {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d')!;
-    const size = 44;
-    ctx.font = `600 ${size}px ${this.theme.font}`;
-    canvas.width = Math.ceil(ctx.measureText(text).width) + 36;
-    canvas.height = size + 28;
-    ctx.fillStyle = withAlpha(opaque(this.theme.board), 0.92);
-    ctx.beginPath();
-    ctx.roundRect(0, 0, canvas.width, canvas.height, 14);
-    ctx.fill();
-    ctx.strokeStyle = this.theme.pipeline;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.font = `600 ${size}px ${this.theme.font}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = this.theme.inkPrimary;
-    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false }));
-    const height = 1.2;
-    sign.scale.set((height * canvas.width) / canvas.height, height, 1);
-    sign.position.set(roof.x, roof.y + 1.6, roof.z);
-    sign.userData.roof = roof;
-    sign.renderOrder = 3;
-    return sign;
   }
 
   /** Divergences as wires between roofs. Too many to read? Fall back to one per module pair. */
@@ -1032,7 +884,7 @@ export class BoardScene {
       if (!selection) return true;
       if (selection.kind === 'module') return flow.edge.source === selection.id || flow.edge.target === selection.id;
       if (selection.kind === 'edge') return flow.edge.source === selection.source && flow.edge.target === selection.target;
-      if (selection.kind === 'pipeline' || !path) return false;
+      if (!path) return false;
       if (flow.source) return path.has(`${flow.source}>${flow.target}`);
       return flow.edge.imports.some((imp) => path.has(`${imp.source}>${imp.target}`));
     };
@@ -1042,19 +894,6 @@ export class BoardScene {
 
     this.selectionBox.visible = false;
     this.selectionRect.visible = false;
-    this.pipelineBoxes.clear();
-    const pipeline = selection?.kind === 'pipeline' ? this.layout?.pipelines.find((p) => p.id === selection.id) : undefined;
-    for (const group of this.pipelineGroup.children) group.visible = !pipeline || group.name === pipeline.id;
-    this.placeStageSigns(pipeline?.id);
-    for (const path of pipeline ? pipelineFiles(pipeline).keys() : []) {
-      const b = this.layout!.buildingByPath.get(path);
-      if (!b) continue;
-      const w = this.toWorld(b.x, b.y);
-      const box = new THREE.LineSegments(this.selectionBox.geometry, this.selectionBox.material);
-      box.position.set(w.x, 0, w.y);
-      box.scale.set(b.side + 0.1, (this.heights[this.layout!.buildings.indexOf(b)] ?? 1) + 0.08, b.side + 0.1);
-      this.pipelineBoxes.add(box);
-    }
     if (pad) {
       this.outline(this.selectionRect, pad.rect);
       this.selectionRect.visible = true;

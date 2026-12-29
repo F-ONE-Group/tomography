@@ -4,7 +4,7 @@
   "title": "Tomography result",
   "description": "What a scan found: the map as drawn, what the code does, and where the two differ. `tomography check --format json` and `tomography export` write it, and the board draws it.",
   "type": "object",
-  "required": ["schema", "map", "meta", "logical", "edges", "modules", "files", "pins", "pipelines", "measurements", "violations", "exceptions", "summary", "file_imports"],
+  "required": ["schema", "map", "meta", "logical", "edges", "modules", "files", "pins", "measurements", "violations", "exceptions", "summary", "file_imports"],
   "properties": {
     "schema": {"const": 1},
     "map": {"type": "string", "description": "The map's name."},
@@ -149,31 +149,6 @@
         }
       }
     },
-    "pipelines": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["id", "label", "input", "asks", "stages", "runner", "files", "missing", "meta"],
-        "properties": {
-          "id": {"type": "string"},
-          "label": {"type": "string"},
-          "input": {"type": ["string", "null"]},
-          "asks": {
-            "type": "array",
-            "description": "The ways out its stages or its runner import.",
-            "items": {"type": "object", "required": ["pin", "files"], "properties": {"pin": {"type": "string"}, "files": {"type": "array", "items": {"type": "string"}}}}
-          },
-          "stages": {
-            "type": "array",
-            "items": {"type": "object", "required": ["id", "file", "meta"], "properties": {"id": {"type": "string"}, "file": {"type": "string"}, "meta": {"type": "object"}}}
-          },
-          "runner": {"type": ["string", "null"]},
-          "files": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
-          "missing": {"type": "array", "items": {"type": "string"}},
-          "meta": {"type": "object"}
-        }
-      }
-    },
     "measurements": {"type": "array", "items": {"$ref": "#/$defs/measurement"}},
     "violations": {"type": "array", "items": {"$ref": "#/$defs/violation"}},
     "exceptions": {
@@ -234,7 +209,7 @@
       "description": "Numbers the project measured itself. A host app can hand the board more of these at runtime.",
       "required": ["of", "title", "measured_at", "numbers"],
       "properties": {
-        "of": {"type": "string", "pattern": "^(file|module|pin|pipeline|stage):.+", "description": "What was measured, as kind:id. A file's id is its path."},
+        "of": {"type": "string", "pattern": "^(file|module|pin):.+", "description": "What was measured, as kind:id. A file's id is its path."},
         "title": {"type": "string"},
         "measured_at": {"type": "string"},
         "numbers": {

@@ -2,7 +2,7 @@
 
 import type { Measurement, MeasuredNumber } from './types.ts';
 
-const KINDS = ['file', 'module', 'pin', 'pipeline', 'stage'] as const;
+const KINDS = ['file', 'module', 'pin'] as const;
 export type MeasuredKind = (typeof KINDS)[number];
 
 /** What a measurement is of: its `of` is `kind:id`, split on the first colon. Null when it names no kind the board knows. */
@@ -45,17 +45,6 @@ export function newestFirst(measurements: Measurement[]): Measurement[] {
     .map((m, at) => ({ m, at }))
     .sort((a, b) => (a.m.measured_at < b.m.measured_at ? 1 : a.m.measured_at > b.m.measured_at ? -1 : b.at - a.at))
     .map(({ m }) => m);
-}
-
-/** A stage's numbers, from the newest measurement that has any. */
-export function stageNumbers(all: Measurement[], stage: string): MeasuredNumber[] {
-  return newestFirst(measurementsOf(all, 'stage', stage)).find((m) => m.numbers.length)?.numbers ?? [];
-}
-
-/** What a pipeline's district says of it: its first rate and its first count of what went wrong, from the newest measurement that has one. */
-export function pipelineHeadline(all: Measurement[], pipeline: string): MeasuredNumber[] {
-  const numbers = newestFirst(measurementsOf(all, 'pipeline', pipeline)).flatMap((m) => m.numbers);
-  return [numbers.find((n) => n.unit), numbers.find((n) => n.bad)].filter((n): n is MeasuredNumber => n !== undefined);
 }
 
 /** The labels of every number measured of a file, in the order they first appear. */

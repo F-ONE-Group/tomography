@@ -15,7 +15,7 @@ struct Rule {
     about_a_line: bool,
 }
 
-const RULES: [Rule; 19] = [
+const RULES: [Rule; 17] = [
     Rule {
         id: "forbidden-import",
         severity: "error",
@@ -56,13 +56,6 @@ const RULES: [Rule; 19] = [
         severity: "error or warning",
         summary: "A name that a link matches has no counterpart in the other module. On the `from` side it uses what isn't there, which is an error; on the `to` side it is offered to no one, which is a warning.",
         fix: "Add or remove the counterpart, or regenerate the side that is generated.",
-        about_a_line: true,
-    },
-    Rule {
-        id: "stage-order",
-        severity: "error",
-        summary: "A stage of a pipeline imports a stage that runs after it.",
-        fix: "Pass what the earlier stage needs in through the runner, or move it to a file both stages may import.",
         about_a_line: true,
     },
     Rule {
@@ -116,13 +109,6 @@ const RULES: [Rule; 19] = [
     },
     Rule { id: "parse-error", severity: "error", summary: "A file could not be parsed.", fix: "Fix its syntax.", about_a_line: false },
     Rule {
-        id: "pipeline-file",
-        severity: "error",
-        summary: "A file that a pipeline names as a stage, its runner or one of its `files` doesn't exist.",
-        fix: "Correct the path in the map, or restore the file.",
-        about_a_line: false,
-    },
-    Rule {
         id: "pin-file",
         severity: "error",
         summary: "A pin's file is not on the map: it doesn't exist, or no module holds it.",
@@ -133,7 +119,7 @@ const RULES: [Rule; 19] = [
         id: "measurement-file",
         severity: "error",
         summary: "A file named under `measurements` can't be read, or measures something the map doesn't have.",
-        fix: "Write it as `{\"measurements\": [{\"of\": \"kind:id\", \"title\": ..., \"measured_at\": ..., \"numbers\": [{\"label\": ..., \"value\": ...}]}]}`, with `of` naming a file, module, pin, pipeline or stage that exists.",
+        fix: "Write it as `{\"measurements\": [{\"of\": \"kind:id\", \"title\": ..., \"measured_at\": ..., \"numbers\": [{\"label\": ..., \"value\": ...}]}]}`, with `of` naming a file, module or pin that exists.",
         about_a_line: false,
     },
     Rule {

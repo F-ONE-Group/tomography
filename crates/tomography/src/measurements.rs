@@ -67,16 +67,14 @@ impl Known<'_> {
         match kind {
             "file" => self.files.contains(id),
             "module" => self.arch.modules.contains_key(id),
-            "pin" => self.arch.pins.iter().any(|pin| pin.id == id),
-            "pipeline" => self.arch.pipelines.iter().any(|pipeline| pipeline.id == id),
-            _ => self.arch.pipelines.iter().any(|pipeline| pipeline.stages.iter().any(|stage| stage.id == id)),
+            _ => self.arch.pins.iter().any(|pin| pin.id == id),
         }
     }
 }
 
 /// One file's measurements: each says what it is of, its title and when.
 ///
-/// `of` is a `kind:id`, as in `pipeline:matching` or `file:app/x.py`. A number is a label and a
+/// `of` is a `kind:id`, as in `module:services` or `file:app/x.py`. A number is a label and a
 /// value, with a unit where it has one; `bad` marks a count of what went wrong.
 fn read_file(path: &Path, source: &str, known: &Known) -> Result<Vec<Value>, String> {
     let data = std::fs::read(path).map_err(|_| "it can't be opened".to_string())?;

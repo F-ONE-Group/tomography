@@ -58,7 +58,7 @@ rules:
   single_use:               # a component must be reached by this many files of another module
     composed: {used_by: routes, min: 2}
   visible_to:               # files only some may import, besides their own module
-    - {glob: "app/clients/model_client.py", only: ["pipeline:*"], why: "what asks a model is measured"}
+    - {glob: "app/clients/model_client.py", only: ["module:handlers", "file:app/jobs/*_job.py"], why: "a call to the model costs money"}
   pinned: [clients]         # modules whose every file needs a pin
   shape:                    # most exported classes and functions per file
     repos: {max_classes: 1, max_functions: 0}
@@ -80,18 +80,6 @@ pins:                       # where the code meets the outside, drawn beyond the
   - {id: mail, label: Mail, way: in, file: app/handlers/mail_handler.py}     # a way in: what an outside system calls
   - {id: model, label: Model, way: out, file: app/clients/model_client.py}   # a way out: what calls one
   - {id: browser, label: Browser, way: in, module: routes, side: left}       # a whole module; side is top, bottom, left or right
-
-pipelines:                  # chains of stages run in order: none imports a later one
-  - id: matching
-    label: Matching
-    input: mail                                   # the pin what it processes comes in by
-    runner: app/services/matching_service.py      # what runs the stages
-    stages:                                       # in the order they run, one file each
-      - {id: extractor, file: app/services/extractor_service.py}
-      - {id: resolver, file: app/services/resolver_service.py}
-    files:                                        # what else it is made of, by a role you name; each has to exist
-      evaluation: app/scripts/match_eval.py
-    meta: {label_tables: [messages]}              # yours: passed on and never read
 
 measurements:               # globs of the files your project writes its measured numbers to
   - "app/data/*.metrics.json"
@@ -144,13 +132,6 @@ the district at that edge. A pin's file has to be on the map (`pin-file`). A mod
 is a connector: each of its files needs a pin (`unpinned`), and its buildings stand in one row,
 each over its pad.
 
-## Pipelines
-
-A pipeline is a chain of files run in order: each stage is one file. The check
-holds the code to it: every file it names exists (`pipeline-file`), and a stage imports no later
-stage (`stage-order`). A file is a stage or a runner of one pipeline only. Its `input` is a pin
-that is a way in, and the ways out it asks are read from the imports of its stages and its runner.
-
 ## Measurements
 
 The numbers on the board that the scan didn't count are the project's own. It
@@ -158,20 +139,20 @@ writes them to JSON files and names them under `measurements`:
 
 ```json
 {"measurements": [
-  {"of": "pipeline:matching", "title": "Live", "measured_at": "2026-11-26T17:36+00:00",
-   "numbers": [{"label": "mails processed", "value": 17000},
-               {"label": "corrected by a person", "value": 3, "bad": true}]},
-  {"of": "file:app/services/extractor_service.py", "title": "Tests", "measured_at": "2026-11-26",
+  {"of": "pin:mail", "title": "Live", "measured_at": "2026-11-26T17:36+00:00",
+   "numbers": [{"label": "mails received", "value": 17000},
+               {"label": "refused", "value": 3, "bad": true}]},
+  {"of": "file:app/handlers/mail_handler.py", "title": "Tests", "measured_at": "2026-11-26",
    "numbers": [{"label": "coverage", "value": 62.5, "unit": "%"}]}
 ]}
 ```
 
-`of` says what was measured: `file:`, `module:`, `pin:`, `pipeline:` or `stage:` and its path or
-id. `bad` marks a count of what went wrong. A file that can't be read, or measures something the
-map doesn't have, is an error (`measurement-file`) and none of its numbers are shown.
+`of` says what was measured: `file:`, `module:` or `pin:` and its path or id. `bad` marks a count
+of what went wrong. A file that can't be read, or measures something the map doesn't have, is an
+error (`measurement-file`) and none of its numbers are shown.
 
 ## Meta
 
-The map, a module, a pin, a pipeline and a stage each take a `meta` mapping. Tomography
-passes it into the result and shows it, and never reads it. It is where your own tools keep what
-they need to know about the same things, so that a pipeline is described in one place.
+The map, a module and a pin each take a `meta` mapping. Tomography passes it into the result and
+shows it, and never reads it. It is where your own tools keep what they need to know about the
+same things, so that each is described in one place.

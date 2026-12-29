@@ -62,7 +62,7 @@ fn the_demos_facts_and_measurements_fit_their_schemas() {
 
 #[test]
 fn a_schema_refuses_what_the_engine_refuses() {
-    for wrong in ["modules: [{id: a, folder: a, colour: red}]", "modules: [{id: a, folder: a}]\nrules: {stage_only: []}", "modules: [{id: a}]", "modules: []"] {
+    for wrong in ["modules: [{id: a, folder: a, colour: red}]", "modules: [{id: a, folder: a}]\nrules: {visible: []}", "modules: [{id: a}]", "modules: []"] {
         assert!(parse_map(wrong).is_err(), "{wrong} should be refused by the engine");
         assert!(!problems(schemas::MAP, &from_yaml(wrong).expect("it is YAML")).is_empty(), "{wrong} should be refused by the schema");
     }

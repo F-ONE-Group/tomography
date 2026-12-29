@@ -101,7 +101,7 @@
             "additionalProperties": false,
             "properties": {
               "glob": {"type": "string"},
-              "only": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^(pipeline|module|file):.+"}, "description": "Who may import it: pipeline:<id>, pipeline:* for the stages and runner of any, module:<id>, or file:<glob>."},
+              "only": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^(module|file):.+"}, "description": "Who may import it: module:<id>, or file:<glob>."},
               "why": {"type": "string"}
             }
           }
@@ -143,33 +143,6 @@
           "file": {"type": "string"},
           "module": {"type": "string"},
           "side": {"enum": ["top", "bottom", "left", "right"], "description": "The side of its zone it is drawn beyond. A way in is on top and a way out at the bottom unless this says otherwise."},
-          "meta": {"$ref": "#/$defs/meta"}
-        }
-      }
-    },
-    "pipelines": {
-      "type": "array",
-      "description": "Chains of stages run in order. No stage imports a later one.",
-      "items": {
-        "type": "object",
-        "required": ["id", "stages"],
-        "additionalProperties": false,
-        "properties": {
-          "id": {"type": "string"},
-          "label": {"type": "string"},
-          "input": {"type": "string", "description": "The pin what it processes comes in by."},
-          "runner": {"type": "string", "description": "The file that runs the stages in order."},
-          "stages": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "object",
-              "required": ["id", "file"],
-              "additionalProperties": false,
-              "properties": {"id": {"type": "string"}, "file": {"type": "string"}, "meta": {"$ref": "#/$defs/meta"}}
-            }
-          },
-          "files": {"type": "object", "description": "What else it is made of, by a role the project names. Each file has to exist.", "additionalProperties": {"$ref": "#/$defs/strings"}},
           "meta": {"$ref": "#/$defs/meta"}
         }
       }

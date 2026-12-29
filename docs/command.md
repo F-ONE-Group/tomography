@@ -13,7 +13,7 @@ folder, and the folder it is in is the codebase. `--map` and `--root` name other
 | Command | What it does |
 |---|---|
 | `check [PATHS]` | The report. Exits 1 when there are errors, so it is the gate for CI |
-| `show PATH\|MODULE\|PIPELINE\|PIN` | What the map holds one thing to. A path doesn't have to exist yet |
+| `show PATH\|MODULE\|PIN` | What the map holds one thing to. A path doesn't have to exist yet |
 | `explain [RULE]` | What a rule means, how to fix what it finds, and how to excuse it |
 | `complexity [PATHS]` | What goes over the map's size and complexity limits, for a reviewer. Always exits 0 |
 | `init` | Drafts a map from the code as it is |

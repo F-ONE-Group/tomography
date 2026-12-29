@@ -1,4 +1,4 @@
-//! `show`: what the map says about one file, folder, module, pipeline or pin, and what the code has there.
+//! `show`: what the map says about one file, folder, module or pin, and what the code has there.
 //!
 //! It answers what a writer needs before writing: which module a file would be in, what it has
 //! to be called, and what it may import. A path doesn't have to exist yet.
@@ -46,20 +46,6 @@ fn module_card(arch: &ArchMap, module: &Module, document: &Value) -> Value {
 
 fn file_card(arch: &ArchMap, path: &str, exists: bool, document: &Value) -> Value {
     let module = arch.owner_of(path);
-    let in_files = |pipeline: &Value, role: &str| pipeline["files"][role].as_array().is_some_and(|files| files.iter().any(|file| file == path));
-    let mut roles = Vec::new();
-    for pipeline in rows(document, "pipelines") {
-        let stages = pipeline["stages"].as_array().map_or(&[][..], Vec::as_slice);
-        if let Some(at) = stages.iter().position(|stage| stage["file"] == path) {
-            roles.push(json!({"pipeline": pipeline["id"], "role": "stage", "stage": stages[at]["id"], "order": at + 1, "of": stages.len()}));
-        }
-        if pipeline["runner"] == path {
-            roles.push(json!({"pipeline": pipeline["id"], "role": "runner"}));
-        }
-        for role in pipeline["files"].as_object().into_iter().flatten().map(|(role, _)| role).filter(|role| in_files(pipeline, role)) {
-            roles.push(json!({"pipeline": pipeline["id"], "role": role}));
-        }
-    }
     let visible_to: Vec<Value> =
         arch.visible_to.iter().filter(|rule| rule.pattern.matches(path)).map(|rule| json!({"only": rule.only.iter().map(ToString::to_string).collect::<Vec<_>>(), "why": rule.why})).collect();
     json!({
@@ -73,7 +59,6 @@ fn file_card(arch: &ArchMap, path: &str, exists: bool, document: &Value) -> Valu
         "forbidden_imports": module.and_then(|module| arch.forbid_imports.get(&module.id)).map(|rules| rules.iter().map(|rule| &rule.why).collect::<Vec<_>>()),
         "visible_to": visible_to,
         "pins": rows(document, "pins").filter(|pin| pin["file"] == path).collect::<Vec<_>>(),
-        "pipelines": roles,
         "code": rows(document, "files").find(|row| row["path"] == path || row["parts"].as_array().is_some_and(|parts| parts.iter().any(|part| part["path"] == path))),
         "measurements": rows(document, "measurements").filter(|measured| measured["of"] == format!("file:{path}")).collect::<Vec<_>>(),
         "findings": rows(document, "violations").filter(|found| found["file"] == path).collect::<Vec<_>>(),
@@ -184,15 +169,6 @@ fn file_text(card: &Value) -> String {
     for pin in rows(card, "pins") {
         line(&mut out, "pin", format!("{}, a way {}", pin["id"].as_str().unwrap_or(""), pin["way"].as_str().unwrap_or("")));
     }
-    for role in rows(card, "pipelines") {
-        let pipeline = role["pipeline"].as_str().unwrap_or("");
-        let text = match role["role"].as_str().unwrap_or("") {
-            "stage" => format!("stage {} of {} in {pipeline}", role["order"], role["of"]),
-            "runner" => format!("runs the stages of {pipeline}"),
-            other => format!("{other} in {pipeline}"),
-        };
-        line(&mut out, "pipeline", text);
-    }
     if let Some(code) = card["code"].as_object() {
         let count = |key: &str| code[key].as_u64().unwrap_or(0) as usize;
         let numbers = format!("{}, {}, {}; imported by {}, imports {}", plural(count("sloc"), "line"), plural(count("classes"), "class"), plural(count("functions"), "function"), count("fan_in"), count("fan_out"));
@@ -207,15 +183,12 @@ fn file_text(card: &Value) -> String {
     out
 }
 
-fn other_text(kind: &str, row: &Value) -> String {
-    let mut out = format!("{kind} {} ({})\n", row["id"].as_str().unwrap_or(""), row["label"].as_str().unwrap_or(""));
+fn pin_text(row: &Value) -> String {
+    let mut out = format!("pin {} ({})\n", row["id"].as_str().unwrap_or(""), row["label"].as_str().unwrap_or(""));
     for (key, value) in row.as_object().into_iter().flatten().filter(|(key, _)| !matches!(key.as_str(), "id" | "label" | "meta" | "kind")) {
         let shown = match value {
             Value::Null => continue,
-            Value::Array(items) if items.is_empty() => continue,
-            Value::Object(entries) if entries.is_empty() => continue,
             Value::String(text) => text.clone(),
-            Value::Array(items) if items.iter().all(Value::is_string) => listed(value),
             other => other.to_string(),
         };
         line(&mut out, key, shown);
@@ -230,14 +203,12 @@ pub fn run(project: &Project, thing: &str, format: Format) -> i32 {
         Err(code) => return code,
     };
     let document = reflect(&arch, &facts, Some(&project.root)).document;
-    let (kind, id) = match thing.split_once(':').filter(|(kind, _)| matches!(*kind, "module" | "pipeline" | "pin" | "file")) {
+    let (kind, id) = match thing.split_once(':').filter(|(kind, _)| matches!(*kind, "module" | "pin" | "file")) {
         Some((kind, id)) => (kind, id),
         None if arch.modules.contains_key(thing) => ("module", thing),
-        None if arch.pipelines.iter().any(|pipeline| pipeline.id == thing) => ("pipeline", thing),
         None if arch.pins.iter().any(|pin| pin.id == thing) => ("pin", thing),
         None => ("file", thing),
     };
-    let row = |key: &str| rows(&document, key).find(|row| row["id"] == id).cloned();
     let (card, text) = match kind {
         "module" => match arch.modules.get(id) {
             Some(module) => {
@@ -250,14 +221,14 @@ pub fn run(project: &Project, thing: &str, format: Format) -> i32 {
                 return 2;
             }
         },
-        "pipeline" | "pin" => match row(if kind == "pin" { "pins" } else { "pipelines" }) {
+        "pin" => match rows(&document, "pins").find(|row| row["id"] == id).cloned() {
             Some(mut row) => {
-                let text = other_text(kind, &row);
+                let text = pin_text(&row);
                 row["kind"] = json!(kind);
                 (row, text)
             }
             None => {
-                eprintln!("show: the map has no {kind} {id}");
+                eprintln!("show: the map has no pin {id}");
                 return 2;
             }
         },

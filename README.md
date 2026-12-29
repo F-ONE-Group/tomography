@@ -22,8 +22,8 @@ A map makes the architecture something code can be held to. An agent asks what a
 before writing it and runs the check after. It is told which line breaks which rule and how to fix
 it, in under a second on a codebase of a thousand files.
 
-Tomography has no opinion about what a good architecture is. Layers, hexagons, feature slices, a
-pipeline of stages: you draw what suits your software, and Tomography holds the code to it.
+Tomography has no opinion about what a good architecture is. Layers, hexagons, feature slices:
+you draw what suits your software, and Tomography holds the code to it.
 
 ## Install
 
@@ -57,9 +57,8 @@ rules:
 ```
 
 A map can also say how many classes a file may export, which files must not exist, which files
-only some may import, how two languages meet, where the code touches the outside, and in what order
-the stages of a pipeline run. See [the rules and why to enforce them](docs/rules.md) and
-[writing the map](docs/map.md).
+only some may import, how two languages meet, and where the code touches the outside. See
+[the rules and why to enforce them](docs/rules.md) and [writing the map](docs/map.md).
 
 ## 2. See it in the editor
 

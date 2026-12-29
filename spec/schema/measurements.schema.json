@@ -12,7 +12,7 @@
         "type": "object",
         "required": ["of", "title", "measured_at"],
         "properties": {
-          "of": {"type": "string", "pattern": "^(file|module|pin|pipeline|stage):.+", "description": "What was measured, as kind:id: file:app/x.py, module:services, pin:mail, pipeline:matching or stage:extractor."},
+          "of": {"type": "string", "pattern": "^(file|module|pin):.+", "description": "What was measured, as kind:id: file:app/x.py, module:services or pin:mail."},
           "title": {"type": "string", "description": "Which measurement this is, as in \"Live\" or \"Test coverage\"."},
           "measured_at": {"type": "string", "description": "When. The newest of each label is the one shown."},
           "numbers": {

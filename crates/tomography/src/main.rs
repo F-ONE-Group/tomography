@@ -55,9 +55,9 @@ enum Command {
         #[arg(long, value_enum, default_value = "text")]
         format: Format,
     },
-    /// Say what the map holds a file, folder, module, pipeline or pin to. A path doesn't have to exist yet.
+    /// Say what the map holds a file, folder, module or pin to. A path doesn't have to exist yet.
     Show {
-        /// A path, or the id of a module, pipeline or pin. `module:x`, `pipeline:x`, `pin:x` and `file:x` say which is meant.
+        /// A path, or the id of a module or pin. `module:x`, `pin:x` and `file:x` say which is meant.
         thing: String,
         #[arg(long, value_enum, default_value = "text")]
         format: Format,

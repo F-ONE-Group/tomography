@@ -138,25 +138,6 @@ export interface PinRow {
   meta: Meta;
 }
 
-export interface Stage {
-  id: string;
-  file: string;
-  meta: Meta;
-}
-
-/** A pipeline from the map: a chain of stages, each one file. */
-export interface PipelineRow {
-  id: string;
-  label: string;
-  input: string | null; // the pin what it processes comes in by
-  asks: { pin: string; files: string[] }[]; // the ways out its stages or runner import
-  stages: Stage[];
-  runner: string | null;
-  files: Record<string, string[]>; // the other files it is made of, by a role name its project chose
-  missing: string[];
-  meta: Meta;
-}
-
 export interface MeasuredNumber {
   label: string;
   value: number;
@@ -166,7 +147,7 @@ export interface MeasuredNumber {
 
 /** One way something was measured, as its project wrote it. */
 export interface Measurement {
-  of: string; // `kind:id`, with kind one of file, module, pin, pipeline and stage. A file's id is its path.
+  of: string; // `kind:id`, with kind one of file, module and pin. A file's id is its path.
   title: string;
   measured_at: string;
   numbers: MeasuredNumber[];
@@ -182,7 +163,6 @@ export interface ResultDocument {
   modules: ModuleRow[];
   files: FileRow[];
   pins: PinRow[];
-  pipelines: PipelineRow[];
   measurements: Measurement[];
   file_imports: [string, string][];
   violations: Violation[];
@@ -195,6 +175,5 @@ export type BoardSelection =
   | { kind: 'file'; path: string }
   | { kind: 'module'; id: string }
   | { kind: 'edge'; source: string; target: string }
-  | { kind: 'pipeline'; id: string }
   | { kind: 'pin'; id: string }
   | null;

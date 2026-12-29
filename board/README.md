@@ -43,7 +43,7 @@ The element is a block 600 pixels high unless the page gives it another height. 
 |---|---|
 | `result` | The result document on the board, or null. Setting one draws it, and keeps the selection if what was selected is still there. Only schema 1 is drawn |
 | `measurements` | Numbers from the host app at run time, as an array in the shape of the document's `measurements`. They are shown together with the document's, and `unit`, `bad`, `title`, `measured_at` and `source` may be left out |
-| `selection` | What is selected: `{kind: 'file', path}`, `{kind: 'module', id}`, `{kind: 'pin', id}`, `{kind: 'pipeline', id}`, `{kind: 'edge', source, target}` or null. Setting it sends no event |
+| `selection` | What is selected: `{kind: 'file', path}`, `{kind: 'module', id}`, `{kind: 'pin', id}`, `{kind: 'edge', source, target}` or null. Setting it sends no event |
 | `fit()` | Shows the whole board from wherever the camera is looking |
 | `focus(selection)` | Selects something and flies the camera to it. With no selection it gives the board the keyboard, as `focus()` does on any element |
 | `refreshTheme()` | Reads the theme again and redraws. Call it after changing a stylesheet while the board is up |
@@ -63,9 +63,9 @@ controls. The live page puts its map picker there.
 Keyboard shortcuts work on the board that has the focus or is under the pointer, and `?` lists them.
 A board that has neither leaves every key to the page, and so does typing in a field.
 
-Where a newest measurement is wanted, as for a stage's sign, a pipeline's nameplate or a file's measured
-number, it is the one with the latest `measured_at`, compared as text. Of two with the same time, the
-later in the list is the newer, and the host app's come after the document's.
+Where a newest measurement is wanted, as for a file's measured number, it is the one with the latest
+`measured_at`, compared as text. Of two with the same time, the later in the list is the newer, and the
+host app's come after the document's.
 
 ## Theming
 
@@ -95,7 +95,7 @@ on a trace, which darkens on a light board and lightens on a dark one.
 | `--tomography-surface-2` | Buttons, selects, tiles and cards | `#3B4252` | `#E0E5ED` |
 | `--tomography-surface-3` | A button or card under the pointer | `#434C5E` | `#D0D7E2` |
 | `--tomography-border` | Lines between panels and around controls | `rgba(216, 222, 233, 0.14)` | `rgba(46, 52, 64, 0.18)` |
-| `--tomography-ink-primary` | Text, and the text on a stage's sign | `#ECEFF4` | `#2E3440` |
+| `--tomography-ink-primary` | Text | `#ECEFF4` | `#2E3440` |
 | `--tomography-ink-secondary` | Quieter text: code, table headings, hairlines | `#D8DEE9` | `#3B4252` |
 | `--tomography-ink-muted` | Labels and hints | `#A3ADBF` | `#5A6477` |
 | `--tomography-ink-inverse` | Text on the accent colour and on a chosen chip | `#2E3440` | `#FFFFFF` |
@@ -106,7 +106,6 @@ on a trace, which darkens on a light board and lightens on a dark one.
 | `--tomography-warning` | A building with warnings | `#EBCB8B` | `#C79100` |
 | `--tomography-critical` | A building with errors, forbidden wires, error markers, unplaced parts | `#BF616A` | `#C2414F` |
 | `--tomography-critical-text` | Text that says something is wrong | `#E3A5AB` | `#A32D3B` |
-| `--tomography-pipeline` | Pipelines: stage caps, arcs, signs, and the pins they use | `#D08770` | `#C8612A` |
 | `--tomography-board` | The board itself | `#2E3440` | `#E9EDF3` |
 | `--tomography-board-edge` | The side of the board | `#3B4252` | `#BCC4D1` |
 | `--tomography-silk` | Everything printed on the board: names, numbers, notes | `#D8DEE9` | `#2E3440` |
@@ -171,5 +170,5 @@ In `src`:
 - `tomography-board.ts`: the element
 - `app.ts`, `host.ts`, `standalone.ts`: the two pages around it
 
-`test/fixtures/shop.json` is a result with pins, pipelines, measurements and meta in it, for looking at
-the board by hand.
+`test/fixtures/shop.json` is a result with pins, measurements and meta in it, for looking at the board
+by hand.
