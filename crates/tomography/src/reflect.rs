@@ -7,12 +7,11 @@
 //!
 //! Beyond imports, this also checks the component rules: naming, and how many exported classes
 //! and functions a file may have. The map's links: names matched across two modules count as
-//! imports, and a name with no counterpart is reported. Its pipelines: their files exist, and a
-//! stage imports no later stage. What is visible only to some is imported by no one else. And
-//! its pins, where the code meets the outside: each is a file on the map, and a module the map
-//! calls pinned has no file without one. A `tomography-allow` comment moves a violation from the
-//! violations to the exceptions, with its reason. Size limits are the reviewer's, in
-//! complexity.rs. Measurements are the project's: they are read and passed on.
+//! imports, and a name with no counterpart is reported. What is visible only to some is imported
+//! by no one else. And its pins, where the code meets the outside: each is a file on the map, and
+//! a module the map calls pinned has no file without one. A `tomography-allow` comment moves a
+//! violation from the violations to the exceptions, with its reason. Size limits are the
+//! reviewer's, in complexity.rs. Measurements are the project's: they are read and passed on.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -22,7 +21,7 @@ use serde_json::{json, Value};
 
 use crate::facts::{FileFacts, EXCEPTION_MARK};
 use crate::lang::{language_of, SourceResolver};
-use crate::map::{ArchMap, Pipeline, Reference, Selector, SelectorKind};
+use crate::map::{ArchMap, Reference, Selector, SelectorKind};
 use crate::measurements;
 use crate::patterns::{key_of, link_key};
 
@@ -31,9 +30,9 @@ pub const SCHEMA: u64 = 1;
 pub const UNMAPPED: &str = "__unmapped__";
 
 /// What a comment can excuse, in the order a message lists them. Anything else is about the map, or a file that can't be read.
-pub const EXCEPTABLE: [&str; 12] = [
-    "external-import", "forbidden-file", "forbidden-import", "import-cycle", "naming", "private-import", "shape", "single-use", "stage-order",
-    "unmatched-link", "unpinned", "visibility",
+pub const EXCEPTABLE: [&str; 11] = [
+    "external-import", "forbidden-file", "forbidden-import", "import-cycle", "naming", "private-import", "shape", "single-use", "unmatched-link",
+    "unpinned", "visibility",
 ];
 
 pub fn is_unplaced(module: &str) -> bool {
@@ -341,16 +340,6 @@ fn check_components(arch: &ArchMap, owner: &Owners, facts: &Facts) -> Vec<Violat
     found
 }
 
-/// Every file a pipeline names, with what it is to it.
-fn pipeline_files(pipeline: &Pipeline) -> Vec<(String, &str)> {
-    let mut named: Vec<(String, &str)> = pipeline.stages.iter().map(|stage| (format!("stage {}", stage.id), stage.file.as_str())).collect();
-    named.extend(pipeline.runner.as_deref().map(|runner| ("runner".to_string(), runner)));
-    for (role, files) in &pipeline.files {
-        named.extend(files.iter().map(|file| (format!("{role} file"), file.as_str())));
-    }
-    named.into_iter().filter(|(_, path)| !path.is_empty()).collect()
-}
-
 /// Holds the code to the pins the map declares: each is on the map, and no file of a pinned module is without one.
 fn check_pins(arch: &ArchMap, owner: &Owners, facts: &Facts) -> (Vec<Violation>, Vec<Value>) {
     let mut found = Vec::new();
@@ -377,50 +366,10 @@ fn check_pins(arch: &ArchMap, owner: &Owners, facts: &Facts) -> (Vec<Violation>,
     (found, rows)
 }
 
-/// Holds the code to the pipelines the map declares, and gives each pipeline as the board shows it.
-fn check_pipelines(arch: &ArchMap, owner: &Owners, imports: &[ImportEdge], root: Option<&Path>) -> (Vec<Violation>, Vec<Value>) {
-    let mut found = Vec::new();
-    let mut rows = Vec::new();
-    for pipeline in &arch.pipelines {
-        // The files it names that are neither on the board nor, like a guide, beside it on disk.
-        let missing: Vec<(String, &str)> =
-            pipeline_files(pipeline).into_iter().filter(|(_, path)| !owner.contains_key(*path) && !root.is_some_and(|root| root.join(path).is_file())).collect();
-        for (what, path) in &missing {
-            let message = format!("pipeline {}: its {what}, {path}, does not exist", pipeline.id);
-            found.push(Violation::new("pipeline-file", "error", message, &owner_or_unmapped(arch, path)));
-        }
-        let order: HashMap<&str, usize> = pipeline.stages.iter().enumerate().map(|(i, stage)| (stage.file.as_str(), i)).collect();
-        for edge in imports {
-            if let (Some(earlier), Some(later)) = (order.get(edge.source.as_str()), order.get(edge.target.as_str())) {
-                if later > earlier {
-                    let message = format!("stage {} runs before {}, so must not import it", pipeline.stages[*earlier].id, pipeline.stages[*later].id);
-                    found.push(Violation::new("stage-order", "error", message, &owner[&edge.source]).at(&edge.source, edge.line).target(&edge.target));
-                }
-            }
-        }
-        // The ways out it asks: those whose file one of its stages imports, or its runner.
-        let mut asks = Vec::new();
-        for pin in arch.pins.iter().filter(|pin| pin.way == "out") {
-            let Some(file) = &pin.file else { continue };
-            let files: Vec<&str> = pipeline.runs().into_iter().filter(|run| imports.iter().any(|edge| edge.source == *run && &edge.target == file)).collect();
-            if !files.is_empty() {
-                asks.push(json!({"pin": pin.id, "files": files}));
-            }
-        }
-        let stages: Vec<Value> = pipeline.stages.iter().map(|stage| json!({"id": stage.id, "file": stage.file, "meta": stage.meta})).collect();
-        rows.push(json!({
-            "id": pipeline.id, "label": pipeline.label, "input": pipeline.input, "asks": asks, "stages": stages, "runner": pipeline.runner,
-            "files": pipeline.files, "missing": missing.iter().map(|(_, path)| *path).collect::<Vec<_>>(), "meta": pipeline.meta,
-        }));
-    }
-    (found, rows)
-}
-
-fn refers_to(arch: &ArchMap, owner: &Owners, named: &Reference, path: &str) -> bool {
+fn refers_to(owner: &Owners, named: &Reference, path: &str) -> bool {
     match named.kind.as_str() {
         "module" => owner[path] == named.id,
-        "file" => named.pattern.as_ref().is_some_and(|pattern| pattern.matches(path)),
-        _ => arch.pipelines.iter().filter(|pipeline| named.id == "*" || named.id == pipeline.id).any(|pipeline| pipeline.runs().contains(&path)),
+        _ => named.pattern.as_ref().is_some_and(|pattern| pattern.matches(path)),
     }
 }
 
@@ -429,7 +378,7 @@ fn check_visibility(arch: &ArchMap, owner: &Owners, imports: &[ImportEdge]) -> V
     let mut found = Vec::new();
     for edge in imports {
         let hidden = arch.visible_to.iter().find(|rule| {
-            rule.pattern.matches(&edge.target) && owner[&edge.source] != owner[&edge.target] && !rule.only.iter().any(|named| refers_to(arch, owner, named, &edge.source))
+            rule.pattern.matches(&edge.target) && owner[&edge.source] != owner[&edge.target] && !rule.only.iter().any(|named| refers_to(owner, named, &edge.source))
         });
         if let Some(rule) = hidden {
             let only: Vec<String> = rule.only.iter().map(Reference::to_string).collect();
@@ -815,10 +764,8 @@ pub fn reflect(arch: &ArchMap, all_facts: &Facts, root: Option<&Path>) -> Reflex
     let parts = main_files(arch, &owner);
     violations.extend(check_single_use(arch, &owner, facts, &imports, &parts));
     let (pin_violations, pin_rows) = check_pins(arch, &owner, facts);
-    let (pipeline_violations, pipeline_rows) = check_pipelines(arch, &owner, &imports, root);
     let (measurement_problems, measurement_rows) = measurements::read(arch, &owner, root);
     violations.extend(pin_violations);
-    violations.extend(pipeline_violations);
     violations.extend(check_visibility(arch, &owner, &imports));
     for (path, problem) in measurement_problems {
         violations.push(Violation::new("measurement-file", "error", format!("{path} can't be read: {problem}"), &owner_or_unmapped(arch, &path)));
@@ -890,7 +837,6 @@ pub fn reflect(arch: &ArchMap, all_facts: &Facts, root: Option<&Path>) -> Reflex
         "modules": module_rows,
         "files": file_rows,
         "pins": pin_rows,
-        "pipelines": pipeline_rows,
         "measurements": measurement_rows,
         "violations": violations.iter().map(Violation::to_json).collect::<Vec<_>>(),
         "exceptions": exceptions.iter().map(Excepted::to_json).collect::<Vec<_>>(),

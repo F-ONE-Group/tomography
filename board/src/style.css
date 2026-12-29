@@ -797,83 +797,23 @@ button.code-link:focus-visible {
   }
 }
 
-/* Pipelines */
+/* Measured numbers */
 
-button.pipeline-card {
-  display: block;
-  width: 100%;
-  height: auto;
-  text-align: left;
-  background: var(--tb-surface-2);
-  border: 0;
-  border-left: 3px solid var(--tb-pipeline);
-  border-radius: 6px;
-  padding: 8px 10px;
-  margin-bottom: 6px;
-}
-
-button.pipeline-card:hover:not(:disabled) {
-  background: var(--tb-surface-3);
-}
-
-.pipeline-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.pipeline-flag {
-  color: var(--tb-critical-text);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.pipeline-chain {
-  color: var(--tb-ink-muted);
-  font-size: 11px;
-  margin: 2px 0 6px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.pipeline-number .tile-label {
+.measured-number .tile-label {
   white-space: normal;
 }
 
-.pipeline-numbers {
+.measured-numbers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px 10px;
 }
 
-.pipeline-number.bad .tile-value {
+.measured-number.bad .tile-value {
   color: var(--tb-critical-text);
 }
 
-.pipeline-card .hint {
-  margin: 0;
-}
-
-button.link.pipeline-link {
-  display: block;
-  color: var(--tb-pipeline);
-}
-
-.pipeline-stages {
-  padding-left: 0;
-}
-
-.pipeline-off-board {
-  display: inline-block;
-  padding: 3px 0;
-}
-
-.tip-pipeline {
-  color: var(--tb-pipeline);
-}
-
-.pipeline-measured {
+.measured-title {
   color: var(--tb-ink-secondary);
   font-size: 11px;
   margin: 6px 0 2px;

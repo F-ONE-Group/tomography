@@ -2,12 +2,12 @@
 // custom properties, so a change of theme needs nothing drawn again here.
 
 import { colorMetrics, heightMetrics, scaleOf, type ColorMetric, type Encoding, type HeightMetric } from './encoding.ts';
-import { measurementsOf, stageNumbers } from './measurements.ts';
+import { measurementsOf } from './measurements.ts';
 import type { BoardLayout } from './layout.ts';
-import { capitalized, filesOf, isUnplaced, pipelineFiles, pipelineRoles, pipelinesOf, shownNumber, unplacedLabel } from './model.ts';
+import { filesOf, isUnplaced, shownNumber, unplacedLabel } from './model.ts';
 import type { Hover } from './scene.ts';
 import { RAMP, resolvedVar, type Token } from './theme.ts';
-import type { BoardEdge, BoardSelection, EdgeState, Excepted, FileRow, GraphNode, MeasuredNumber, Measurement, Meta, ModuleRow, PinRow, PipelineRow, ResultDocument, Severity, Violation } from './types.ts';
+import type { BoardEdge, BoardSelection, EdgeState, Excepted, FileRow, GraphNode, MeasuredNumber, Measurement, Meta, ModuleRow, PinRow, ResultDocument, Severity, Violation } from './types.ts';
 
 type Child = Node | string | number | null | undefined | false;
 type Props = Record<string, unknown> & { class?: string; onclick?: (event: MouseEvent) => void };
@@ -58,11 +58,9 @@ const RULE_LABELS: Record<string, string> = {
   'level-split': 'Folder levels',
   'single-use': 'Single-use components',
   'parse-error': 'Parse errors',
-  'pipeline-file': 'Pipeline files',
   'measurement-file': 'Measurement files',
   'pin-file': 'Pin files',
   unpinned: 'Files without a pin',
-  'stage-order': 'Stage order',
   visibility: 'Visibility',
   exception: 'Invalid exceptions',
   [EXCEPTIONS]: 'Exceptions',
@@ -107,21 +105,21 @@ function metricGrid(rows: [string, string | number][]) {
 }
 
 /** What a project's own tools keep on the map, shown as it is: a row for each key. */
-function metaRows(meta: Meta | undefined, title = 'Meta'): Child[] {
+function metaRows(meta: Meta | undefined): Child[] {
   const rows = Object.entries(meta ?? {});
   if (!rows.length) return [];
-  return [h('h3', {}, title), h('dl', { class: 'metric-grid meta' }, ...rows.flatMap(([key, value]) => [h('dt', {}, key), h('dd', {}, typeof value === 'string' ? value : JSON.stringify(value))]))];
+  return [h('h3', {}, 'Meta'), h('dl', { class: 'metric-grid meta' }, ...rows.flatMap(([key, value]) => [h('dt', {}, key), h('dd', {}, typeof value === 'string' ? value : JSON.stringify(value))]))];
 }
 
 function numberTiles(numbers: MeasuredNumber[]) {
-  return h('div', { class: 'pipeline-numbers' }, ...numbers.map((n) =>
-    h('div', { class: `pipeline-number${n.bad && n.value ? ' bad' : ''}` }, h('div', { class: 'tile-value' }, shownNumber(n)), h('div', { class: 'tile-label', title: n.label }, n.label))));
+  return h('div', { class: 'measured-numbers' }, ...numbers.map((n) =>
+    h('div', { class: `measured-number${n.bad && n.value ? ' bad' : ''}` }, h('div', { class: 'tile-value' }, shownNumber(n)), h('div', { class: 'tile-label', title: n.label }, n.label))));
 }
 
-/** Each way something was measured, under its title, with when on hover or, in full, beside it. */
-function measuredNumbers(measurements: Measurement[], full: boolean): Child[] {
+/** Each way something was measured, under its title, with when beside it. */
+function measuredNumbers(measurements: Measurement[]): Child[] {
   return measurements.flatMap((m) => [
-    h('div', { class: 'pipeline-measured', title: `Measured ${m.measured_at}${m.source ? `, from ${m.source}` : ''}` }, m.title, full ? h('span', { class: 'muted' }, ` ${m.measured_at}`) : null),
+    h('div', { class: 'measured-title', title: `Measured ${m.measured_at}${m.source ? `, from ${m.source}` : ''}` }, m.title, h('span', { class: 'muted' }, ` ${m.measured_at}`)),
     numberTiles(m.numbers),
   ]);
 }
@@ -243,7 +241,7 @@ export class InfoPanel {
   /** The numbers measured of one thing, under a heading, or nothing when there are none. */
   private measured(kind: 'file' | 'module' | 'pin', ...ids: string[]): Child[] {
     const measurements = measurementsOf(this.measurements, kind, ...ids);
-    return measurements.length ? [h('h3', {}, 'Measured'), ...measuredNumbers(measurements, true)] : [];
+    return measurements.length ? [h('h3', {}, 'Measured'), ...measuredNumbers(measurements)] : [];
   }
 
   renderSelection(selection: BoardSelection, reveal = true): void {
@@ -256,8 +254,6 @@ export class InfoPanel {
       this.inspect.replaceChildren(...present(this.fileView(result, selection.path)));
     } else if (selection.kind === 'module') {
       this.inspect.replaceChildren(...present(this.moduleView(result, selection.id)));
-    } else if (selection.kind === 'pipeline') {
-      this.inspect.replaceChildren(...present(this.pipelineView(result, selection.id)));
     } else if (selection.kind === 'pin') {
       this.inspect.replaceChildren(...present(this.pinView(result, selection.id)));
     } else {
@@ -296,23 +292,11 @@ export class InfoPanel {
         statTile('Lines', s.sloc.toLocaleString()),
         statTile('Classes', s.classes.toLocaleString()),
         statTile('Functions', s.functions.toLocaleString())),
-      ...(result.pipelines.length ? [h('h3', {}, 'Pipelines'), ...result.pipelines.map((p) => this.pipelineCard(result, p))] : []),
       ...(result.pins.length ? [h('h3', {}, 'Ways in and out'), this.pinRow(result, 'in'), this.pinRow(result, 'out')] : []),
       h('h3', {}, 'Modules'),
       this.moduleTable(result),
       ...present(metaRows(result.meta)),
     );
-  }
-
-  /** What a pipeline's files break: the deviations in them, and the files it names that aren't there. */
-  private pipelineDeviations(result: ResultDocument, pipeline: PipelineRow): Violation[] {
-    const files = pipelineFiles(pipeline);
-    return result.violations.filter((v) => (v.file ? files.has(v.file) : v.rule.startsWith('pipeline-') && v.message.startsWith(`pipeline ${pipeline.id}:`)));
-  }
-
-  private pipelineNumbers(pipeline: PipelineRow, full: boolean): Child[] {
-    const measurements = measurementsOf(this.measurements, 'pipeline', pipeline.id);
-    return measurements.length ? measuredNumbers(measurements, full) : [h('p', { class: 'hint' }, 'Not measured yet.')];
   }
 
   private pinButton(pin: PinRow) {
@@ -323,61 +307,12 @@ export class InfoPanel {
     return h('div', { class: 'pin-row' }, h('span', { class: 'muted' }, way === 'in' ? 'In' : 'Out'), ...result.pins.filter((p) => p.way === way).map((p) => this.pinButton(p)));
   }
 
-  private pipelineCard(result: ResultDocument, pipeline: PipelineRow) {
-    const deviations = this.pipelineDeviations(result, pipeline).length;
-    const pinLabel = (id: string) => result.pins.find((p) => p.id === id)?.label ?? id;
-    const chain = [...(pipeline.input ? [pinLabel(pipeline.input)] : []), ...pipeline.stages.map((s) => s.id), ...pipeline.asks.map((a) => pinLabel(a.pin))];
-    return h('button', { type: 'button', class: 'pipeline-card', onclick: () => this.handlers.onSelect({ kind: 'pipeline', id: pipeline.id }) },
-      h('div', { class: 'pipeline-head' },
-        h('strong', {}, pipeline.label),
-        deviations ? h('span', { class: 'pipeline-flag' }, `${deviations} deviation${deviations === 1 ? '' : 's'}`) : null),
-      h('div', { class: 'pipeline-chain mono' }, chain.join(' → ')),
-      ...present(this.pipelineNumbers(pipeline, false)));
-  }
-
-  private pipelineView(result: ResultDocument, id: string): Child[] {
-    const pipeline = result.pipelines.find((p) => p.id === id);
-    if (!pipeline) return [h('p', { class: 'hint' }, 'That pipeline is not in the map.')];
-    const deviations = this.pipelineDeviations(result, pipeline);
-    const onBoard = (path: string) => result.files.some((f) => filesOf(f).includes(path));
-    const fileRow = (path: string, note?: Child) => h('li', {},
-      onBoard(path)
-        ? h('button', { type: 'button', onclick: () => this.handlers.onSelect({ kind: 'file', path }) }, h('code', {}, shortPath(path)), note ? h('span', { class: 'muted' }, ' ', note) : null)
-        : h('span', { class: 'pipeline-off-board' }, this.codeLink(shortPath(path), path), pipeline.missing.includes(path) ? h('span', { class: 'tip-bad' }, ' missing') : note ? h('span', { class: 'muted' }, ' ', note) : null));
-    const section = (title: string, paths: string[], hint: string) =>
-      paths.length ? [h('h3', { title: hint }, title), h('ul', { class: 'imports' }, ...paths.map((p) => fileRow(p)))] : [];
-    const stageNote = (stage: string) => h('span', {}, stage, ...stageNumbers(this.measurements, stage).map((n) =>
-      h('span', { class: n.bad && n.value ? 'tip-bad' : '' }, `, ${shownNumber(n)} ${n.label}`)));
-    const pinsOf = (ids: (string | null)[]) => result.pins.filter((p) => ids.includes(p.id)).map((p) => this.pinButton(p));
-    return [
-      h('div', { class: 'eyebrow' }, 'Pipeline'),
-      h('h2', {}, pipeline.label),
-      h('code', { class: 'block' }, pipeline.id),
-      ...this.pipelineNumbers(pipeline, true),
-      pipeline.input ? h('h3', { title: 'The pin what it processes comes in by' }, 'Comes in by') : null,
-      pipeline.input ? h('div', { class: 'pin-row' }, ...pinsOf([pipeline.input])) : null,
-      h('h3', { title: 'In the order they run. Each is one file, and no stage imports a later one.' }, 'Stages'),
-      h('ol', { class: 'imports pipeline-stages' }, ...pipeline.stages.map((s) => fileRow(s.file, stageNote(s.id)))),
-      pipeline.asks.length ? h('h3', { title: 'The ways out its stages or its runner import' }, 'Asks') : null,
-      pipeline.asks.length ? h('div', { class: 'pin-row' }, ...pinsOf(pipeline.asks.map((a) => a.pin))) : null,
-      ...section('Runner', pipeline.runner ? [pipeline.runner] : [], 'What runs the stages in order'),
-      ...Object.entries(pipeline.files).flatMap(([role, paths]) => section(capitalized(role), paths, `The files the map lists as ${role} for this pipeline`)),
-      ...metaRows(pipeline.meta),
-      ...pipeline.stages.flatMap((s) => metaRows(s.meta, `Meta of ${s.id}`)),
-      deviations.length ? h('h3', {}, `Deviations (${deviations.length})`) : null,
-      deviations.length ? h('ul', { class: 'violations' }, ...deviations.map((v) => this.violationRow(v))) : null,
-    ];
-  }
-
   private pinView(result: ResultDocument, id: string): Child[] {
     const pin = result.pins.find((p) => p.id === id);
     if (!pin) return [h('p', { class: 'hint' }, 'That pin is not in the map.')];
     const importers = pin.file ? result.file_imports.filter(([, target]) => target === pin.file).map(([source]) => source).sort() : [];
     const hidden = new Set(result.violations.filter((v) => v.rule === 'visibility' && v.target === pin.file).map((v) => v.file));
-    const importerNote = (path: string) => hidden.has(path)
-      ? h('span', { class: 'tip-bad' }, ' the map does not let it see this file')
-      : h('span', { class: 'muted' }, pipelineRoles(result.pipelines, path).map((r) => ` ${r.text}`).join(','));
-    const pipelines = pipelinesOf(result.pipelines, pin.id);
+    const importerNote = (path: string) => hidden.has(path) ? h('span', { class: 'tip-bad' }, ' the map does not let it see this file') : null;
     const deviations = result.violations.filter((v) => v.rule === 'pin-file' && v.message.startsWith(`pin ${pin.id}:`));
     return [
       h('div', { class: 'eyebrow' }, pin.way === 'in' ? 'Way in' : 'Way out'),
@@ -385,7 +320,6 @@ export class InfoPanel {
       h('p', {}, pin.way === 'in' ? 'Where something outside calls the code.' : 'Where the code calls an outside system.'),
       pin.file && pin.module ? h('ul', { class: 'imports' }, h('li', {}, h('button', { type: 'button', onclick: () => this.handlers.onSelect({ kind: 'file', path: pin.file! }) }, h('code', {}, shortPath(pin.file))))) : null,
       pin.module ? h('button', { type: 'button', class: 'link', onclick: () => this.handlers.onSelect({ kind: 'module', id: pin.module! }) }, `${pin.file ? 'In' : 'All of'} ${moduleLabel(result, pin.module)}`) : null,
-      ...pipelines.map((p) => h('button', { type: 'button', class: 'link pipeline-link', onclick: () => this.handlers.onSelect({ kind: 'pipeline', id: p.id }) }, p.input === pin.id ? `Feeds ${p.label}` : `Asked by ${p.label}`)),
       pin.way === 'out' && importers.length ? h('h3', { title: 'The files that import it' }, `Called from (${importers.length})`) : null,
       pin.way === 'out' && importers.length ? h('ul', { class: 'imports' }, ...importers.map((path) =>
         h('li', {}, h('button', { type: 'button', onclick: () => this.handlers.onSelect({ kind: 'file', path }) }, h('code', {}, shortPath(path)), importerNote(path))))) : null,
@@ -499,8 +433,6 @@ export class InfoPanel {
       h('h2', { class: 'mono', title: file.path }, file.path.split('/').at(file.parts.length ? -2 : -1)!),
       this.codeLink(file.path, file.path, null, 'block'),
       h('button', { type: 'button', class: 'link', onclick: () => this.handlers.onSelect({ kind: 'module', id: file.module }) }, `In ${moduleLabel(result, file.module)}`),
-      ...paths.flatMap((p) => pipelineRoles(result.pipelines, p)).map((role) =>
-        h('button', { type: 'button', class: 'link pipeline-link', onclick: () => this.handlers.onSelect({ kind: 'pipeline', id: role.pipeline.id }) }, role.text)),
       ...result.pins.filter((pin) => pin.file && paths.includes(pin.file)).map((pin) =>
         h('button', { type: 'button', class: 'link pin-link', onclick: () => this.handlers.onSelect({ kind: 'pin', id: pin.id }) }, `${pin.way === 'in' ? 'Way in' : 'Way out'}: ${pin.label}`)),
       file.parts.length ? h('h3', {}, 'Parts') : null,
@@ -628,7 +560,6 @@ export function renderLegend(root: HTMLElement, result: ResultDocument, measurem
     s.unscanned_edges ? swatch('unobservable', 'line', 'Not observable') : null,
     s.divergences ? swatch('critical', 'wire', 'Forbidden import') : null,
     s.unmapped_files ? swatch('critical', 'wire', 'Off the map') : null,
-    result.pipelines.length ? swatch('pipeline', 'wire', 'Pipeline, from its way in to what it asks') : null,
     result.pins.length ? swatch('frame', 'pad', 'Way in or out') : null,
     moduleNodes(result).some((m) => m.analyzed === false) ? h('span', { class: 'legend-item' }, 'Hatched: language not scanned') : null,
     h('span', { class: 'legend-sep' }),
@@ -651,13 +582,12 @@ export function renderLegend(root: HTMLElement, result: ResultDocument, measurem
 
 // Tooltip
 
-export function tooltipContent(hover: Hover, result: ResultDocument, layout: BoardLayout): Node[] {
+export function tooltipContent(hover: Hover, layout: BoardLayout): Node[] {
   if (hover.kind === 'file' && hover.file) {
     const f = hover.file;
     return [
       h('strong', { class: 'mono' }, shortPath(f.path)),
       ...(f.parts.length ? [h('div', { class: 'muted' }, `${1 + f.parts.length} files`)] : []),
-      ...pipelineRoles(result.pipelines, f.path).map((role) => h('div', { class: 'tip-pipeline' }, role.text)),
       h('div', {}, `${f.sloc} lines, ${f.classes} classes, ${f.functions} functions`),
       h('div', {}, `Complexity ${f.complexity}, worst function ${f.max_complexity}`),
       h('div', {}, `Imported by ${f.fan_in}, imports ${f.fan_out}`),
@@ -671,7 +601,6 @@ export function tooltipContent(hover: Hover, result: ResultDocument, layout: Boa
       h('strong', {}, pin.label),
       h('div', {}, pin.way === 'in' ? 'A way in: called from outside' : 'A way out: calls an outside system'),
       ...(pin.file ? [h('div', { class: 'mono muted' }, shortPath(pin.file))] : []),
-      ...pipelinesOf(result.pipelines, pin.id).map((p) => h('div', { class: 'tip-pipeline' }, p.input === pin.id ? `Feeds ${p.label}` : `Asked by ${p.label}`)),
     ];
   }
   if (hover.kind === 'module' && hover.district) {

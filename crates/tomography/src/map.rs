@@ -1,9 +1,9 @@
 //! Architecture maps: parse the YAML definition and derive the logical model from it.
 //!
 //! A map holds what the user decides beforehand: modules and their components, the rules that
-//! govern them, where each module sits on the board, where the code meets the outside, which
-//! chains of files are pipelines, and where its measurements are. What a project's own tools
-//! want to read off the map goes under `meta`, which is passed on untouched.
+//! govern them, where each module sits on the board, where the code meets the outside, and where
+//! its measurements are. What a project's own tools want to read off the map goes under `meta`,
+//! which is passed on untouched.
 
 use std::collections::{BTreeSet, HashSet};
 use std::fmt;
@@ -21,19 +21,17 @@ const COMPONENT_KINDS: [&str; 3] = ["file", "class", "function"];
 pub const LIMIT_KEYS: [&str; 3] = ["file_lines", "function_lines", "complexity"];
 /// For a module that names no zone: drawn with no frame around it.
 const DEFAULT_ZONE: &str = "default";
-const TOP_KEYS: &[&str] = &["name", "modules", "zones", "rules", "links", "pins", "pipelines", "measurements", "ignore", "roots", "notes", "meta"];
+const TOP_KEYS: &[&str] = &["name", "modules", "zones", "rules", "links", "pins", "measurements", "ignore", "roots", "notes", "meta"];
 const MODULE_KEYS: &[&str] = &["id", "label", "zone", "lang", "folder", "entry", "components", "at", "size", "meta"];
 const RULE_KEYS: &[&str] = &[
     "imports", "external_deny", "shape", "forbid_files", "forbid_imports", "single_use", "subclasses", "one_building", "limits", "pinned", "visible_to",
 ];
-const PIPELINE_KEYS: &[&str] = &["id", "label", "input", "runner", "stages", "files", "meta"];
-const STAGE_KEYS: &[&str] = &["id", "file", "meta"];
 const PIN_KEYS: &[&str] = &["id", "label", "way", "file", "module", "side", "meta"];
 const LINK_KEYS: &[&str] = &["from", "to", "match"];
 const SELECTOR_KEYS: &[&str] = &["export", "function", "class", "decorated"];
 const SELECTOR_KINDS: [&str; 3] = ["export", "function", "class"];
 /// What a `kind:id` can name.
-pub const REFERENCE_KINDS: [&str; 5] = ["file", "module", "pin", "pipeline", "stage"];
+pub const REFERENCE_KINDS: [&str; 3] = ["file", "module", "pin"];
 
 /// The map is invalid. `problems` lists every problem found, not just the first.
 #[derive(Debug, Clone)]
@@ -119,36 +117,6 @@ pub struct Pin {
     pub meta: Value,
 }
 
-#[derive(Debug, Clone)]
-pub struct Stage {
-    pub id: String,
-    pub file: String,
-    pub meta: Value,
-}
-
-/// A chain of stages run in order. A stage is one file. Paths are from the codebase root.
-#[derive(Debug, Clone)]
-pub struct Pipeline {
-    pub id: String,
-    pub label: String,
-    /// In the order they run.
-    pub stages: Vec<Stage>,
-    /// The pin what it processes comes in by.
-    pub input: Option<String>,
-    /// What runs the stages in order.
-    pub runner: Option<String>,
-    /// What else it is made of, by a role the project names.
-    pub files: IndexMap<String, Vec<String>>,
-    pub meta: Value,
-}
-
-impl Pipeline {
-    /// Its stages' files and its runner: what runs when it does.
-    pub fn runs(&self) -> Vec<&str> {
-        self.stages.iter().map(|stage| stage.file.as_str()).chain(self.runner.as_deref()).collect()
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelectorKind {
     Export,
@@ -173,7 +141,7 @@ pub struct Link {
     pub matching: Option<(Selector, Selector)>,
 }
 
-/// What a `kind:id` names: `pipeline:matching`, `module:services`, `file:app/**`. `pipeline:*` is every pipeline.
+/// What a `kind:id` names: `module:services`, `file:app/**`.
 #[derive(Debug, Clone)]
 pub struct Reference {
     pub kind: String,
@@ -222,7 +190,6 @@ pub struct ArchMap {
     pub subclasses: IndexMap<String, Names>,
     pub one_building: IndexMap<String, OneBuilding>,
     pub notes: Vec<Value>,
-    pub pipelines: Vec<Pipeline>,
     pub visible_to: Vec<VisibleTo>,
     pub pins: Vec<Pin>,
     /// Modules whose every file is a pin's.
@@ -448,99 +415,6 @@ fn pins(value: &Value, modules: &IndexMap<String, Module>, problems: &mut Vec<St
     found
 }
 
-/// Reads the pipelines. What the map alone can settle is settled here: a file is a stage or a runner of one pipeline.
-fn pipelines(value: &Value, pins: &[Pin], problems: &mut Vec<String>) -> Vec<Pipeline> {
-    let Value::Array(entries) = value else {
-        problems.push("`pipelines` must be a list".to_string());
-        return Vec::new();
-    };
-    let mut found: Vec<Pipeline> = Vec::new();
-    for (i, entry) in entries.iter().enumerate() {
-        let Some(entry) = entry.as_object().filter(|entry| entry.contains_key("id")) else {
-            problems.push(format!("pipelines[{i}]: needs an `id`"));
-            continue;
-        };
-        let id = text(&entry["id"]);
-        let place = format!("pipeline {id}");
-        if found.iter().any(|pipeline| pipeline.id == id) {
-            problems.push(format!("{place}: duplicate id"));
-            continue;
-        }
-        unknown_keys(entry.keys(), PIPELINE_KEYS, &place, problems);
-        let stage_entries: Vec<&Entry> = match entry.get("stages") {
-            Some(Value::Array(stages)) => stages.iter().filter_map(Value::as_object).filter(|s| get(s, "id").is_some() && get(s, "file").is_some()).collect(),
-            _ => Vec::new(),
-        };
-        if stage_entries.is_empty() || Some(stage_entries.len()) != entry.get("stages").and_then(Value::as_array).map(Vec::len) {
-            problems.push(format!("{place}: `stages` must be a non-empty list of `{{id, file}}`"));
-            continue;
-        }
-        for stage in &stage_entries {
-            unknown_keys(stage.keys(), STAGE_KEYS, &format!("stage {}", text(&stage["id"])), problems);
-        }
-        let input = get(entry, "input").map(text);
-        if let Some(input) = &input {
-            if !pins.iter().any(|pin| &pin.id == input && pin.way == "in") {
-                problems.push(format!("{place}: its `input`, {input}, is no pin that is a way in"));
-            }
-        }
-        let roles = match get(entry, "files") {
-            None => Map::new(),
-            Some(Value::Object(roles)) => roles.clone(),
-            Some(_) => {
-                problems.push(format!("{place}: `files` must map a role to its files"));
-                Map::new()
-            }
-        };
-        let stages = stage_entries
-            .iter()
-            .map(|stage| {
-                let stage_id = text(&stage["id"]);
-                Stage { file: clean_path(&text(&stage["file"])), meta: meta(stage, &format!("stage {stage_id}"), problems), id: stage_id }
-            })
-            .collect();
-        let mut files = IndexMap::new();
-        let mut unreadable = None;
-        for (role, paths) in &roles {
-            match strings(Some(paths)) {
-                Ok(paths) => {
-                    files.insert(role.clone(), paths.iter().map(|path| clean_path(path)).collect());
-                }
-                Err(problem) => unreadable = Some(problem),
-            }
-        }
-        if let Some(problem) = unreadable {
-            problems.push(format!("{place}: {problem}"));
-            continue;
-        }
-        found.push(Pipeline {
-            label: entry.get("label").map(text).unwrap_or_else(|| id.clone()),
-            input,
-            stages,
-            runner: file(entry.get("runner")),
-            files,
-            meta: meta(entry, &place, problems),
-            id,
-        });
-    }
-
-    let stage_ids: Vec<&str> = found.iter().flat_map(|pipeline| pipeline.stages.iter().map(|stage| stage.id.as_str())).collect();
-    let repeated: BTreeSet<&str> = stage_ids.iter().copied().filter(|id| stage_ids.iter().filter(|other| other == &id).count() > 1).collect();
-    for id in repeated {
-        problems.push(format!("stage {id}: duplicate id"));
-    }
-    let mut claimed: IndexMap<&str, &str> = IndexMap::new();
-    for pipeline in &found {
-        for path in pipeline.runs() {
-            if let Some(other) = claimed.get(path) {
-                problems.push(format!("{path} is named twice, in pipeline {other} and in {}: a file is a stage or a runner of one pipeline", pipeline.id));
-            }
-            claimed.insert(path, &pipeline.id);
-        }
-    }
-    found
-}
-
 /// Reads `{export or function or class: pattern, decorated: [names]}`. With only `decorated`, it is every function so decorated.
 fn selector(value: &Value, place: &str, problems: &mut Vec<String>) -> Option<Selector> {
     let Some(entry) = value.as_object().filter(|entry| !entry.is_empty()) else {
@@ -635,7 +509,7 @@ fn kinds_shown(kinds: &[&str]) -> String {
     kinds.iter().map(|kind| format!("{kind}:…")).collect::<Vec<_>>().join(", ")
 }
 
-/// Reads `kind:id`, as in `pipeline:matching` or `file:app/**`.
+/// Reads `kind:id`, as in `module:services` or `file:app/**`.
 fn reference(value: &str, place: &str, kinds: &[&str], problems: &mut Vec<String>) -> Option<Reference> {
     match value.split_once(':').filter(|(kind, id)| !id.is_empty() && kinds.contains(kind)) {
         Some(("file", id)) => Some(Reference { kind: "file".to_string(), id: clean_path(id), pattern: Some(Glob::new(id)) }),
@@ -655,8 +529,8 @@ pub fn split_reference(value: &str) -> Result<(&str, &str), String> {
         .ok_or_else(|| format!("{value} must be one of {}", kinds_shown(&REFERENCE_KINDS)))
 }
 
-/// Reads a list of `{glob, only, why}`: `only` names who may import it, as `pipeline:…`, `module:…` or `file:…`.
-fn visible_to(value: &Value, modules: &IndexMap<String, Module>, pipelines: &[Pipeline], problems: &mut Vec<String>) -> Vec<VisibleTo> {
+/// Reads a list of `{glob, only, why}`: `only` names who may import it, as `module:…` or `file:…`.
+fn visible_to(value: &Value, modules: &IndexMap<String, Module>, problems: &mut Vec<String>) -> Vec<VisibleTo> {
     let place = "rules.visible_to";
     let mut found = Vec::new();
     for entry in as_list(value) {
@@ -674,12 +548,10 @@ fn visible_to(value: &Value, modules: &IndexMap<String, Module>, pipelines: &[Pi
                 continue;
             }
         };
-        let only: Vec<Reference> = listed.iter().filter_map(|value| reference(value, place, &["pipeline", "module", "file"], problems)).collect();
+        let only: Vec<Reference> = listed.iter().filter_map(|value| reference(value, place, &["module", "file"], problems)).collect();
         for named in &only {
             if named.kind == "module" && !modules.contains_key(&named.id) {
                 problems.push(format!("{place}: unknown module {}", named.id));
-            } else if named.kind == "pipeline" && named.id != "*" && !pipelines.iter().any(|pipeline| pipeline.id == named.id) {
-                problems.push(format!("{place}: unknown pipeline {}", named.id));
             }
         }
         found.push(VisibleTo { pattern: Glob::new(&text(&entry["glob"])), only, why: text(&entry["why"]) });
@@ -1031,8 +903,7 @@ pub fn parse_map(source: &str) -> Result<ArchMap, MapError> {
             HashSet::new()
         }
     };
-    let pipelines = pipelines(get(&raw, "pipelines").unwrap_or(&empty_list), &pins, &mut problems);
-    let visible_to = visible_to(get(rules, "visible_to").unwrap_or(&empty_list), &modules, &pipelines, &mut problems);
+    let visible_to = visible_to(get(rules, "visible_to").unwrap_or(&empty_list), &modules, &mut problems);
     let measurements = match get(&raw, "measurements") {
         None => Vec::new(),
         Some(Value::Array(globs)) if globs.iter().all(Value::is_string) => globs.iter().map(|glob| clean_path(&text(glob))).collect(),
@@ -1080,7 +951,6 @@ pub fn parse_map(source: &str) -> Result<ArchMap, MapError> {
         subclasses,
         one_building,
         notes,
-        pipelines,
         visible_to,
         pins,
         pinned,

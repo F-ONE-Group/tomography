@@ -3,7 +3,7 @@
 
 import { filesOf, isUnplaced, unplacedLabel, unplacedZone } from './model.ts';
 import { chamfer, routeAll, type Bounds, type Point, type Rect } from './router.ts';
-import type { BoardEdge, FileRow, GraphNode, ModuleRow, PinRow, PipelineRow, ResultDocument } from './types.ts';
+import type { BoardEdge, FileRow, GraphNode, ModuleRow, PinRow, ResultDocument } from './types.ts';
 
 // Nameplates sit on the south edge: the camera looks north, so a district's own buildings can't hide its name.
 export const NAMEPLATE = 2.6;
@@ -24,7 +24,6 @@ export interface District {
   node: GraphNode | null; // null for the unplaced parts area, which isn't in the map
   rect: Rect;
   row: ModuleRow | null;
-  pipeline: PipelineRow | null; // the pipeline whose district this is: it holds all of its stages, and no other pipeline's
 }
 
 export interface Zone {
@@ -66,7 +65,6 @@ export interface BoardLayout {
   buildingByPath: Map<string, Building>;
   traces: Trace[];
   wires: BoardEdge[]; // deviations: drawn above the board instead of routed on it
-  pipelines: PipelineRow[];
   pins: PinPad[];
   bounds: Bounds;
   imports: ImportGraph;
@@ -151,10 +149,7 @@ function shelfPack(files: FileRow[], w: number, h: number, scale: number): { x: 
 }
 
 function packDistrict(district: District, files: FileRow[]): Building[] {
-  // A pipeline's district reads as its chain: the stages first, in the order they run.
-  const stages = new Map((district.pipeline?.stages ?? []).map((s, i) => [s.file, i]));
-  const rank = (f: FileRow) => stages.get(f.path) ?? stages.size;
-  const sorted = [...files].sort((a, b) => rank(a) - rank(b) || naturalSide(b) - naturalSide(a) || a.path.localeCompare(b.path));
+  const sorted = [...files].sort((a, b) => naturalSide(b) - naturalSide(a) || a.path.localeCompare(b.path));
   const w = district.rect.w - 2 * INSET;
   const h = district.rect.h - NAMEPLATE - INSET;
   let placed = shelfPack(sorted, w, h, MAX_SCALE);
@@ -175,8 +170,7 @@ function packDistrict(district: District, files: FileRow[]): Building[] {
     }
   }
   // A pinned district is a connector: its buildings in one row, evenly apart, so that each has room for its pin beside it.
-  // A pipeline's district stands the same way, so that each stage has room for its sign.
-  if ((district.node?.pinned || district.pipeline) && placed.every((p) => p.y === p.side / 2)) {
+  if (district.node?.pinned && placed.every((p) => p.y === p.side / 2)) {
     const y = district.rect.y + INSET + h / 2;
     return placed.map((p, i) => ({ file: sorted[i], x: district.rect.x + INSET + ((i + 0.5) * w) / placed!.length, y, side: p.side }));
   }
@@ -259,7 +253,6 @@ export function buildLayout(result: ResultDocument): BoardLayout {
     node,
     rect: { x: node.at![0], y: node.at![1], w: node.size![0], h: node.size![1] },
     row: rows.get(node.id) ?? null,
-    pipeline: null,
   }));
   const zones: Zone[] = result.logical.nodes.filter((n) => n.kind === 'zone' && n.at).map((n) => ({
     label: n.label,
@@ -291,16 +284,8 @@ export function buildLayout(result: ResultDocument): BoardLayout {
       node: null,
       rect: { x: placed.maxX + 5, y, w: side, h },
       row: rows.get(id) ?? null,
-      pipeline: null,
     });
     nextY = y + h + 3;
-  }
-
-  const moduleOf = new Map(result.files.map((f) => [f.path, f.module]));
-  const stageModules = (p: PipelineRow) => new Set(p.stages.map((s) => moduleOf.get(s.file)));
-  for (const d of districts) {
-    const here = result.pipelines.filter((p) => stageModules(p).has(d.id));
-    if (here.length === 1 && stageModules(here[0]).size === 1) d.pipeline = here[0];
   }
 
   const buildings = districts.flatMap((d) => packDistrict(d, byModule.get(d.id) ?? []));
@@ -330,7 +315,6 @@ export function buildLayout(result: ResultDocument): BoardLayout {
     buildingByPath: new Map(buildings.flatMap((b) => filesOf(b.file).map((path) => [path, b] as const))),
     traces,
     wires: result.edges.filter((e) => e.state === 'divergence' || e.state === 'unmapped'),
-    pipelines: result.pipelines,
     pins,
     bounds,
     imports: importGraph(result),

@@ -1,0 +1,14 @@
+
+name: t
+meta: {evaluation: tools/evaluate.py, label_tables: [messages]}
+modules:
+  - {id: steps, folder: steps, at: [0, 0]}
+  - {id: clients, folder: clients, at: [10, 0]}
+  - {id: tools, folder: tools, at: [20, 0]}
+measurements: ["data/*.metrics.json"]
+rules:
+  imports:
+    steps: [clients]
+    tools: [clients]
+  visible_to:
+    - {glob: "clients/model.py", only: ["module:tools"], why: "what asks a model is measured"}

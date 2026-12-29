@@ -15,7 +15,6 @@ how to fix what one finds.
 | [`external-import`](#external-import) | error | `rules.external_deny` | yes |
 | [`visibility`](#visibility) | error | `rules.visible_to` | yes |
 | [`unmatched-link`](#unmatched-link) | error or warning | `links` with `match` | yes |
-| [`stage-order`](#stage-order) | error | `pipelines` | yes |
 | [`naming`](#naming) | warning | `components`, `rules.subclasses` | yes |
 | [`shape`](#shape) | error | `rules.shape` | yes |
 | [`single-use`](#single-use) | warning | `rules.single_use` | yes, for the file |
@@ -23,7 +22,7 @@ how to fix what one finds.
 | [`unpinned`](#unpinned) | error | `rules.pinned` | yes, for the file |
 | [`unmapped`](#unmapped-and-level-split) | error | always | no |
 | [`level-split`](#unmapped-and-level-split) | warning | always | no |
-| [`pin-file`, `pipeline-file`, `measurement-file`](#the-map-names-something-that-isnt-there) | error | `pins`, `pipelines`, `measurements` | no |
+| [`pin-file`, `measurement-file`](#the-map-names-something-that-isnt-there) | error | `pins`, `measurements` | no |
 | [`parse-error`](#parse-error) | error | always | no |
 | [`exception`](#exception) | error | always | no |
 
@@ -80,7 +79,7 @@ A file is imported by something other than the few importers the map names for i
 ```yaml
 rules:
   visible_to:
-    - {glob: "app/clients/model_client.py", only: ["pipeline:*"], why: "whatever asks a model is measured"}
+    - {glob: "app/clients/model_client.py", only: ["module:handlers"], why: "a call to the model costs money"}
 ```
 
 `rules.imports` works a module at a time. This rule is for the single file that needs a shorter
@@ -105,12 +104,6 @@ registered under a string. A link declares that use and pairs the names on both 
 function with no endpoint behind it is an error, because it calls what isn't there. An endpoint no
 client uses is a warning. A matched pair is drawn on the board like an import, so a path can be
 followed from a page to the database.
-
-### stage-order
-
-A stage of a pipeline imports a stage that runs after it. A pipeline is listed in the map in the
-order its stages run. If an early stage reaches for a later one, the order on paper is no longer
-the order in the code, and a stage can no longer be measured or replaced by itself.
 
 ## What things are called and how big they are
 
@@ -189,8 +182,8 @@ isn't meant to cover it.
 
 ### The map names something that isn't there
 
-`pin-file`, `pipeline-file` and `measurement-file` fire when the map points at a file that doesn't
-exist, isn't on the map, or can't be read. They keep the map from going stale after a rename.
+`pin-file` and `measurement-file` fire when the map points at a file that doesn't exist, isn't on
+the map, or can't be read. They keep the map from going stale after a rename.
 
 ### parse-error
 

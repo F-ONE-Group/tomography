@@ -284,7 +284,6 @@ export class TomographyBoard extends HTMLElement {
     if (!selection || !layout || !this.data) return false;
     if (selection.kind === 'file') return layout.buildingByPath.has(selection.path);
     if (selection.kind === 'module') return layout.districts.some((d) => d.id === selection.id);
-    if (selection.kind === 'pipeline') return this.data.pipelines.some((p) => p.id === selection.id);
     if (selection.kind === 'pin') return layout.pins.some((p) => p.pin.id === selection.id);
     return [...layout.traces.map((t) => t.edge), ...layout.wires].some((e) => e.source === selection.source && e.target === selection.target);
   }
@@ -310,7 +309,6 @@ export class TomographyBoard extends HTMLElement {
     if (!selection || !this.scene) return;
     if (selection.kind === 'file') this.scene.focusFile(selection.path);
     else if (selection.kind === 'module') this.scene.focusModule(selection.id);
-    else if (selection.kind === 'pipeline') this.scene.focusPipeline(selection.id);
     else if (selection.kind === 'pin') this.scene.focusPin(selection.id);
     else this.scene.focusEdge(selection.source, selection.target);
   }
@@ -353,11 +351,11 @@ export class TomographyBoard extends HTMLElement {
   }
 
   private showTooltip(hover: Hover | null, x: number, y: number): void {
-    if (!hover || !this.data || !this.layout) {
+    if (!hover || !this.layout) {
       this.tooltip.hidden = true;
       return;
     }
-    this.tooltip.replaceChildren(...tooltipContent(hover, this.data, this.layout));
+    this.tooltip.replaceChildren(...tooltipContent(hover, this.layout));
     this.tooltip.hidden = false;
     const stage = this.stage.getBoundingClientRect();
     const left = Math.min(x - stage.left + 14, stage.width - this.tooltip.offsetWidth - 8);

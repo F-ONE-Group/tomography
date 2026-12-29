@@ -83,10 +83,9 @@ and forbids nothing. Turning it into the intended architecture is a conversation
 | `rules.external_deny` | Third-party packages a module must not import |
 | `rules.shape`, `rules.subclasses` | How many classes and functions a file may export, and names for subclasses of a base class |
 | `rules.forbid_files`, `rules.forbid_imports` | Files that must not exist or be imported, each with a `why` |
-| `rules.visible_to` | Files only some may import: `only: ["pipeline:*", "module:x", "file:glob"]` |
+| `rules.visible_to` | Files only some may import: `only: ["module:x", "file:glob"]` |
 | `links` | A use imports do not show, such as an API client calling a route. With `match`, names on both sides are paired by the `{key}` they share |
 | `pins` | Where the code meets the outside: a way `in` or a way `out` |
-| `pipelines` | A chain of stages run in order. No stage imports a later one |
 | `measurements` | Globs of JSON files with numbers the project measured, shown on the board |
 | `meta` | Anything the project's own tools want to keep in the map. Tomography passes it on and never reads it |
 | `ignore` | Globs of what the map leaves out |

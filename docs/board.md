@@ -27,8 +27,7 @@ There are four ways to get one:
 | Red wire over the board | **Divergence**: an import the map doesn't permit, drawn file to file like a bodge wire |
 | Red wire to or from the unplaced parts area | An import touching a file that isn't on the map |
 | Red diamond above a building | That file has errors, so they stay visible when colour shows a metric |
-| Pad beyond a zone's edge, with a lead to a district | A pin: where the code meets the outside. The lead's head points in for a way in and out for a way out. A pad a pipeline uses is orange. Selecting one shows who calls it |
-| Orange cap on a roof, orange arcs between them | A stage of a pipeline. The arcs run from the pin its input comes in by, through its stages in order, to the ways out they ask. Selecting a pipeline in the Overview outlines every file it names and puts a sign over each stage with its first measured number |
+| Pad beyond a zone's edge, with a lead to a district | A pin: where the code meets the outside. The lead's head points in for a way in and out for a way out. Selecting one shows who calls it |
 | Unplaced parts area | Files no module holds, each an error, off to the side of the zone that uses their language, or the nearest one in the tree if several do |
 
 The score is conformance: the share of buildings that break no rule of any kind, which is the share
@@ -62,8 +61,8 @@ tomography-board {
 }
 ```
 
-The state colours carry meaning: clean, excepted, warning, critical and pipeline should stay easy
-to tell apart. [board/README.md](../board/README.md#theming) lists every property.
+The state colours carry meaning: clean, excepted, warning and critical should stay easy to tell
+apart. [board/README.md](../board/README.md#theming) lists every property.
 
 ## In your own app
 
